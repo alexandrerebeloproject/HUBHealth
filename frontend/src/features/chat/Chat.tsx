@@ -4,6 +4,14 @@ import { pickProvider } from "../../llm/router";
 import { LLMError } from "../../llm/types";
 import { Conversation, deleteConversation, listConversations, loadSettings, saveConversation } from "../../lib/store";
 
+const REASONS: Record<string, string> = {
+  MAX_TOKENS: "A resposta atingiu o limite de tamanho do modelo e ficou incompleta.",
+  length: "A resposta atingiu o limite de tamanho do modelo e ficou incompleta.",
+  SAFETY: "O Gemini bloqueou a resposta por filtros de segurança.",
+  BLOCKED: "O pedido foi bloqueado pelo Gemini.",
+  RECITATION: "O Gemini parou a resposta por filtro de citação.",
+};
+
 const newConv = (profile: string): Conversation => ({ id: crypto.randomUUID(), profile, title: "Nova conversa", updated: Date.now(), messages: [] });
 
 export default function Chat({ profileId }: { profileId: string }) {
@@ -13,6 +21,7 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; canFallback: boolean } | null>(null);
+  const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -22,7 +31,7 @@ export default function Chat({ profileId }: { profileId: string }) {
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [conv.messages]);
 
   async function run(c: Conversation, forceOllama = false) {
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setNotice("");
     const s = loadSettings();
     const { primary, fallback } = pickProvider(forceOllama ? { ...s, provider: "ollama" } : s);
     setUsed(primary.name);
@@ -31,10 +40,11 @@ export default function Chat({ profileId }: { profileId: string }) {
     setConv(withReply);
     let text = "";
     try {
-      await primary.stream(profile.prompt, c.messages, (t) => {
+      const stop = await primary.stream(profile.prompt, c.messages, (t) => {
         text += t;
         setConv({ ...withReply, messages: [...c.messages, { role: "assistant", content: text }] });
       }, abort.current.signal);
+      if (stop) setNotice(REASONS[stop] ?? `A resposta parou antes do fim (${stop}).`);
     } catch (e) {
       const err = e instanceof LLMError ? e : new LLMError("Erro inesperado.");
       setError({ text: err.message, canFallback: !!fallback && err.kind !== "key" });
@@ -71,6 +81,11 @@ export default function Chat({ profileId }: { profileId: string }) {
           {error && (
             <div className="msg err" role="alert">{error.text}
               {error.canFallback && <> <button className="btn" onClick={() => run({ ...conv, messages: conv.messages.filter((m, i, a) => !(i === a.length - 1 && m.role === "assistant" && !m.content)) }, true)}>Continuar no Ollama</button></>}
+            </div>
+          )}
+          {notice && !busy && (
+            <div className="msg err" role="status">{notice}{" "}
+              <button className="btn" onClick={() => run({ ...conv, messages: [...conv.messages, { role: "user", content: "Continua a resposta a partir de onde parou." }] })}>Continuar</button>
             </div>
           )}
           <div ref={endRef} />

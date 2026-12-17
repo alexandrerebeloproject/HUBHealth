@@ -25,14 +25,18 @@ export function ollamaProvider(url: string, model: string): LLMProvider {
       }
       if (r.status === 404) throw new LLMError(`Modelo "${model}" não encontrado no Ollama (ollama pull ${model}).`, "other");
       if (!r.ok) throw new LLMError(`Erro do Ollama (${r.status}).`, "other");
-      const reader = r.body!.getReader(); const dec = new TextDecoder(); let buf = "";
+      const reader = r.body!.getReader(); const dec = new TextDecoder(); let buf = ""; let stop: string | undefined;
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         buf += dec.decode(value, { stream: true });
         const lines = buf.split("\n"); buf = lines.pop() ?? "";
-        for (const l of lines) { const t = parseOllamaLine(l); if (t) onToken(t); }
+        for (const l of lines) {
+          const t = parseOllamaLine(l); if (t) onToken(t);
+          try { const j = JSON.parse(l); if (j.done_reason && j.done_reason !== "stop") stop = j.done_reason; } catch { /* ignora */ }
+        }
       }
+      return stop;
     },
   };
 }
