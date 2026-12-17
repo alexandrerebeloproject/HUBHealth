@@ -47,7 +47,7 @@ export default function FontesSim() {
           <label>Nota (alterações e fontes)<textarea rows={3} value={v.nota} onChange={(e) => guarda({ ...v, nota: e.target.value })} style={{ background: "rgba(2,11,31,.7)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 8, padding: 8 }} /></label>
           <div><button className="btn" onClick={() => { repor(); setV(loadVersao()); }}>Repor versão predefinida</button></div>
         </div>
-        <p className="hint">O simulador (regras dos cenários) implementa o algoritmo ERC 2021. Atualizar a versão aqui muda o que é mostrado e o que o mentor cita (a partir da pasta local); se as regras de uma edição nova forem diferentes, os cenários têm de ser ajustados no código.</p>
+        <p className="hint">O simulador (regras dos cenários) implementa o algoritmo SAV adulto ERC 2025. Atualizar a versão aqui muda o que é mostrado e o que o mentor cita (a partir da pasta local); se as regras de uma edição nova forem diferentes, os cenários têm de ser ajustados no código.</p>
       </div>
 
       <div className="card">
