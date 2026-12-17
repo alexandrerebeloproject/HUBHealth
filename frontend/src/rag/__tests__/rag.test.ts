@@ -39,3 +39,14 @@ describe("classify", () => {
 });
 describe("docx", () => it("extrai texto", () => expect(docxToText("<w:p><w:r><w:t>Olá &amp; mundo</w:t></w:r></w:p><w:p><w:t>2</w:t></w:p>")).toBe("Olá & mundo\n2\n")));
 describe("citações", () => it("deteta inexistentes", () => expect(badCites("a [F1] b [F7] c [F0]", 3)).toEqual([7, 0])));
+
+import { bilingualQuery, parseQueriesJson } from "../../brain/queries";
+describe("pesquisa bilingue", () => {
+  it("junta original, inglês e português", () => expect(bilingualQuery("fibrilhação", { pubmed: "x", general: "atrial fibrillation", pt: "fibrilhação auricular" })).toBe("fibrilhação atrial fibrillation fibrilhação auricular"));
+  it("pt opcional no JSON", () => expect(parseQueriesJson('{"pubmed":"a","general":"b","pt":"c"}')?.pt).toBe("c"));
+  it("encontra documento inglês com pergunta em português traduzida", () => {
+    const ix = buildIndex([{ id: 1, text: "Anticoagulation in atrial fibrillation with direct oral anticoagulants" }, { id: 2, text: "Peritoneal dialysis" }]);
+    expect(search(ix, "anticoagulação na fibrilhação auricular")).toEqual([]);
+    expect(search(ix, bilingualQuery("anticoagulação na fibrilhação auricular", { pubmed: "", general: "anticoagulation atrial fibrillation" }))[0].id).toBe(1);
+  });
+});

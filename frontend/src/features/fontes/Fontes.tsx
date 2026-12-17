@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { bilingualQuery, generateQueries } from "../../brain/queries";
+import { loadSettings } from "../../lib/store";
 import Externas from "./Externas";
 import { fsSupported, libraryStatus, regrantLibrary } from "../../lib/store";
 import { clearAll, DocRec } from "../../rag/db";
@@ -13,6 +15,7 @@ export default function Fontes() {
   const [lib, setLib] = useState<{ name: string; granted: boolean } | null>(null);
   const [q, setQ] = useState(""); const [hits, setHits] = useState<Hit[] | null>(null);
   const [msg, setMsg] = useState("");
+  const [translate, setTranslate] = useState(true);
   const abort = useRef<AbortController | null>(null);
   const running = !!prog && !prog.finished;
 
@@ -60,10 +63,11 @@ export default function Fontes() {
 
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Pesquisar na biblioteca</h3>
-        <form onSubmit={async (e) => { e.preventDefault(); setHits(await searchLibrary(q, 8)); }} style={{ display: "flex", gap: 8 }}>
+        <form onSubmit={async (e) => { e.preventDefault(); setHits(await searchLibrary(translate ? bilingualQuery(q, await generateQueries(q, loadSettings())) : q, 8)); }} style={{ display: "flex", gap: 8 }}>
           <input style={{ flex: 1 }} className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ex.: anticoagulação na fibrilhação auricular" />
           <button className="btn">Pesquisar</button>
         </form>
+        <label className="hint"><input type="checkbox" checked={translate} onChange={(e) => setTranslate(e.target.checked)} /> Pesquisar também em inglês/português (a IA traduz a pergunta)</label>
         {hits && hits.length === 0 && <p className="hint">Sem resultados.</p>}
         {hits?.map((h, i) => (
           <div key={h.chunkId} className="hit">
