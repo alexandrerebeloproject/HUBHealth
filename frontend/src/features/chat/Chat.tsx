@@ -5,7 +5,7 @@ import { LLMError } from "../../llm/types";
 import { searchLibrary } from "../../rag/search";
 import { openCitation } from "../../rag/open";
 import { searchAll } from "../../sources";
-import { generateQueries } from "../../brain/queries";
+import { bilingualQuery, generateQueries, Queries, fallbackQueries } from "../../brain/queries";
 import { Conversation, SourceRef, saveSettings, deleteConversation, listConversations, loadSettings, saveConversation } from "../../lib/store";
 
 const REASONS: Record<string, string> = {
@@ -54,15 +54,16 @@ export default function Chat({ profileId }: { profileId: string }) {
     let system = profile.prompt;
     const q = [...c.messages].reverse().find((m) => m.role === "user" && !m.content.startsWith("Continua"))?.content ?? "";
     const blocks: { n: number; title: string; year: number | null; page: number | null; type: string; text: string }[] = [];
+    let qs: Queries = fallbackQueries(q);
+    if ((s.use_library || s.use_external) && q) qs = await generateQueries(q, s);
     if (s.use_library) {
       try {
-        const hits = await searchLibrary(q, 6);
+        const hits = await searchLibrary(bilingualQuery(q, qs), 6);
         hits.forEach((h) => { const n = blocks.length + 1; sources.push({ n, title: h.doc.title, year: h.doc.year, page: h.page, path: h.doc.path, doi: h.doc.doi, type: h.doc.type, origin: "local" }); blocks.push({ ...sources[n - 1], text: h.text }); });
       } catch { /* sem biblioteca: segue sem fontes */ }
     }
     if (s.use_external) {
       try {
-        const qs = await generateQueries(q, s);
         const { items } = await searchAll(qs, s.sources as any, { ncbi: s.ncbi_key, s2: s.s2_key, youtube: s.youtube_key }, { limit: 5 });
         items.slice(0, 6).forEach((it) => { const n = blocks.length + 1; sources.push({ n, title: it.title, year: it.year, page: null, path: "", doi: it.doi, type: it.evidence, url: it.url, origin: "externa" }); blocks.push({ ...sources[n - 1], text: it.abstract || it.title }); });
       } catch { /* fontes externas indisponíveis */ }
