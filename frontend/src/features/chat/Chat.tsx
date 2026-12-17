@@ -83,7 +83,7 @@ export default function Chat({ profileId }: { profileId: string }) {
     try {
       const text = c.messages[c.messages.length - 1].content;
       const r = await runCase(text, profile.prompt, {
-        llm: makeLLM(s, abort.current.signal), retrieve: (q) => retrieveSources(q, s), onStep: setStep,
+        llm: makeLLM(s, abort.current.signal, setStep), retrieve: (q) => retrieveSources(q, s), onStep: setStep,
         onToken: undefined,
       });
       const final: Conversation = { ...c, updated: Date.now(), messages: [...c.messages, { role: "assistant", content: r.narrative, sources: r.sources, caso: r }] };
