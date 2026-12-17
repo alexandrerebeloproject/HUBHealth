@@ -21,7 +21,7 @@ export function ollamaProvider(url: string, model: string): LLMProvider {
         });
       } catch (e: any) {
         if (e?.name === "AbortError") return;
-        throw new LLMError("Ollama inacessível. Confirme que está a correr e que OLLAMA_ORIGINS permite este site.", "network");
+        throw new LLMError("Ollama inacessível. Se pretende usar o Gemini: Definições → Fornecedor de IA = Google Gemini, escolha um modelo e guarde. Se pretende o Ollama: confirme que está a correr e que OLLAMA_ORIGINS permite este site.", "network");
       }
       if (r.status === 404) throw new LLMError(`Modelo "${model}" não encontrado no Ollama (ollama pull ${model}).`, "other");
       if (!r.ok) throw new LLMError(`Erro do Ollama (${r.status}).`, "other");
