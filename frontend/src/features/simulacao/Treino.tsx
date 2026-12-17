@@ -24,15 +24,25 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
   const logRef = useRef<HTMLDivElement>(null); useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [s?.ev.length]);
 
   if (!s) return (
-    <div className="card">
-      <h3 style={{ marginTop: 0 }}>Escolha um cenário</h3>
-      <p className="hint">Cenários fictícios. O motor decide a fisiologia; nada é gerado por IA. Algoritmo: ERC (ver nota na aba «Algoritmos»).</p>
-      <div className="form" style={{ maxWidth: "none" }}>
-        {[...SCENARIOS, null].map((c: Scenario | null, i) => (
-          <button key={c?.id ?? "rand"} className="btn" style={{ textAlign: "left" }} onClick={() => { guardado.current = false; setPausa(false); setS(init(c ?? cenarioAleatorio(Date.now() % 100000), Date.now() % 1e6)); }}>
-            {c ? c.titulo : "🎲 Cenário aleatório (causa oculta)"}{c && <span style={{ display: "block", fontWeight: 400, fontSize: ".8rem" }}>{c.resumo}</span>}
-          </button>
-        ))}
+    <div className="sim-stage">
+      <div className="sim-head glass">
+        <h3>Escolha um cenário</h3>
+        <p className="hint">Cenários fictícios. O motor decide a fisiologia; nada é gerado por IA. Algoritmo: ERC (ver nota na aba «Algoritmos»).</p>
+      </div>
+      <div className="sim-grid">
+        {[...SCENARIOS, null].map((c: Scenario | null) => {
+          const tag = !c ? "ALEATÓRIO" : c.modo === "sav" ? "SAV" : c.modo === "sbv" ? "SBV + DAE" : c.modo === "brady" ? "BRADICARDIA" : "TAQUICARDIA";
+          const ic = !c ? "🎲" : c.modo === "sbv" ? "🫀" : c.modo === "sav" ? "⚡" : "📈";
+          return (
+            <button key={c?.id ?? "rand"} className={`sim-card glass m-${c?.modo ?? "rand"}`} onClick={() => { guardado.current = false; setPausa(false); setS(init(c ?? cenarioAleatorio(Date.now() % 100000), Date.now() % 1e6)); }}>
+              <span className="sim-ic" aria-hidden>{ic}</span>
+              <span className="sim-tag">{tag}</span>
+              <b>{c ? c.titulo.replace(/^(SAV|SBV \+ DAE) — /, "").replace(/^./, (m) => m.toUpperCase()) : "Cenário aleatório"}</b>
+              <small>{c ? c.resumo : "Causa oculta por descobrir: ritmo e causa sorteados."}</small>
+              <i>INICIAR ▸</i>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
