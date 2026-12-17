@@ -210,3 +210,11 @@ a.src { color: var(--cyan); }
 .sim-card b { font-size: 1.02rem; padding-right: 30px; }
 .sim-card small { font-size: .78rem; line-height: 1.35; opacity: .85; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .sim-card i { margin-top: auto; font-style: normal; font-size: .72rem; letter-spacing: .12em; color: var(--cyan); }
+
+.alg { min-height: 0; display: block; }
+.alg summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.alg summary::-webkit-details-marker { display: none; }
+.alg summary i { margin-top: 4px; }
+.alg[open] { grid-column: 1 / -1; }
+.alg ol { margin: 12px 0 4px; padding-left: 22px; line-height: 1.5; font-size: .92rem; }
+.alg ol li { margin-bottom: 4px; }

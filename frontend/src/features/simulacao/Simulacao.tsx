@@ -10,12 +10,28 @@ import Treino from "./Treino";
 const TABS = ["Treinar", "Algoritmos", "Desempenho", "Fontes", "Mentor", "Quiz"];
 const useVersao = () => { const [v, setV] = useState(loadVersao()); useEffect(() => { const h = () => setV(loadVersao()); window.addEventListener("scc-versao", h); return () => window.removeEventListener("scc-versao", h); }, []); return v; };
 
+const ALG_TAG = (id: string) => (id.startsWith("sav") || id === "4h4t" ? ["SAV", "m-sav"] : id === "sbv" || id === "ped" ? ["SBV", "m-sbv"] : id === "dae" ? ["DAE", "m-sbv"] : id === "posrosc" ? ["PÓS-ROSC", "m-rand"] : ["RITMOS", "m-brady"]);
 function Algoritmos() {
   const G = useVersao();
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <div className="card"><strong>{G.nome}</strong><p className="hint">{G.nota}</p></div>
-      {ALGORITMOS.map((a) => <details key={a.id} className="card"><summary><strong>{a.titulo}</strong></summary><ol>{a.passos.map((p, i) => <li key={i}>{p}</li>)}</ol>{a.notas?.map((n) => <p key={n} className="hint">{n}</p>)}</details>)}
+    <div className="sim-stage">
+      <div className="sim-head glass"><h3 style={{ fontSize: "1.05rem" }}>{G.nome}</h3><p className="hint">{G.nota}</p></div>
+      <div className="sim-grid alg-grid">
+        {ALGORITMOS.map((a) => {
+          const [tag, cls] = ALG_TAG(a.id);
+          return (
+            <details key={a.id} className={`sim-card glass alg ${cls}`}>
+              <summary>
+                <span className="sim-tag">{tag}</span>
+                <b>{a.titulo}</b>
+                <i>{a.passos.length} passos · abrir ▾</i>
+              </summary>
+              <ol>{a.passos.map((p, i) => <li key={i}>{p}</li>)}</ol>
+              {a.notas?.map((n) => <p key={n} className="hint">{n}</p>)}
+            </details>
+          );
+        })}
+      </div>
     </div>
   );
 }
