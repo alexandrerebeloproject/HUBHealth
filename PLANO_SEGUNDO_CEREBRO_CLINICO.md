@@ -11,7 +11,7 @@
 | Custo | App 100% gratuita, uso individual, sem servidores pagos | Requisito |
 | Arquitetura | **App local** (corre no computador do utilizador): backend Python (FastAPI) + frontend React/Vite/TypeScript, servido em `localhost` | Acesso à pasta de artigos no PC, dados nunca saem da máquina (RGPD) |
 | Base de dados | SQLite (ficheiro único) + índice vetorial local (`sqlite-vec` ou ChromaDB) | Zero custo, zero administração |
-| LLM | Camada de abstração com 2 fornecedores: **(a)** API Claude com chave própria do utilizador (BYOK); **(b)** modelo local via **Ollama** (gratuito). Escolha em Definições | A app é gratuita; o custo de tokens, se existir, é do utilizador |
+| LLM | Camada de abstração com 2 fornecedores: **(a)** **API Google Gemini** com chave própria do utilizador (BYOK, plano gratuito do Google AI Studio); **(b)** modelo local via **Ollama** (gratuito). Escolha em Definições, e **escolha automática por tipo de caso**: dados identificáveis → Ollama; pesquisa/raciocínio pesado com dados desidentificados → Gemini | Ambos gratuitos; o plano gratuito do Gemini tem limites de pedidos por minuto/dia |
 | Embeddings | Modelo local multilingue (ex.: `bge-m3` ou `multilingual-e5` via Ollama/sentence-transformers) | Gratuito, PT funciona bem |
 | Empacotamento | Fase final: script `iniciar.bat` / `iniciar.sh`; opcional Tauri | Simplicidade primeiro |
 
@@ -47,7 +47,7 @@ Viagens/
 │       ├── main.py              # FastAPI
 │       ├── config.py            # lê .env / definições
 │       ├── db.py, models.py     # SQLite (SQLAlchemy)
-│       ├── llm/                 # base.py, claude.py, ollama.py
+│       ├── llm/                 # base.py, gemini.py, ollama.py, router.py
 │       ├── rag/                 # ingest.py, chunking.py, embed.py, search.py, watcher.py
 │       ├── sources/             # pubmed.py, pmc.py, clinicaltrials.py, scielo.py,
 │       │                        # semanticscholar.py, openalex.py, youtube.py, links.py
@@ -117,11 +117,11 @@ Mais, sempre:
 1. **Citar só o que foi recuperado** (RAG/fontes externas). Cada referência `[Fn]` aponta para um chunk real (título, ano, DOI/PMID/URL, página). Se não houver fonte → dizer explicitamente "sem suporte nas fontes; baseado em conhecimento geral do modelo" e marcar como tal.
 2. Nunca inventar doses, scores ou valores; calculadoras clínicas (CHA₂DS₂-VASc, HAS-BLED, GRACE, TIMI, Wells, CURB-65, SOFA, qSOFA, Kt/V, URR, correção QTc, anion gap, etc.) implementadas em **código determinístico e testado**, não geradas pelo LLM.
 3. Aviso permanente e discreto: "Apoio ao raciocínio clínico; não substitui julgamento profissional nem protocolos da instituição." Alertas de **red flags** (instabilidade) em destaque.
-4. **Privacidade**: aviso e ferramenta de **desidentificação** (deteta nomes, nº utente, datas de nascimento, contactos) antes de enviar texto ao LLM em nuvem; modo "só local" (Ollama) recomendado para dados sensíveis. Nada é enviado para fora sem ação do utilizador; log local do que é enviado.
+4. **Privacidade**: aviso e ferramenta de **desidentificação** (deteta nomes, nº utente, datas de nascimento, contactos) antes de enviar texto ao LLM em nuvem (**atenção: no plano gratuito do Gemini, a Google pode usar os pedidos para melhorar os seus produtos — por isso a desidentificação é obrigatória antes de qualquer envio ao Gemini, e a app bloqueia o envio se detetar identificadores não removidos**); modo "só local" (Ollama) recomendado para dados sensíveis. Nada é enviado para fora sem ação do utilizador; log local do que é enviado.
 5. Distinguir guidelines **vigentes** das substituídas (campo `ano`/`versão` e alerta "existe versão mais recente" quando conhecido).
 
 ### 4.4 Entradas do caso
-Texto livre + campos estruturados opcionais (idade, sexo, antecedentes, medicação, sinais vitais, analíticas com valores de referência, gasometria) + **upload de imagens/PDF** (ECG, RX, TC, ecocardiograma, relatórios). Imagens são enviadas ao modelo multimodal (Claude; ou modelo de visão local, se existir). A app **assume que a leitura de ECG/imagem é assistida e requer confirmação do utilizador** (campo "confirmar/corrigir leitura" antes de integrar no raciocínio).
+Texto livre + campos estruturados opcionais (idade, sexo, antecedentes, medicação, sinais vitais, analíticas com valores de referência, gasometria) + **upload de imagens/PDF** (ECG, RX, TC, ecocardiograma, relatórios). Imagens são enviadas ao modelo multimodal (Gemini, que é multimodal e lê imagens e PDFs; ou modelo de visão local no Ollama, ex.: `qwen2.5-vl`/`llama3.2-vision`, se o PC o suportar). A app **assume que a leitura de ECG/imagem é assistida e requer confirmação do utilizador** (campo "confirmar/corrigir leitura" antes de integrar no raciocínio).
 
 ### 4.5 Memória ("segundo cérebro")
 - **Memória por caso** (conversa + factos extraídos) e **memória global** (preferências, protocolos do serviço, aprendizagens, casos anteriores desidentificados).
@@ -141,7 +141,10 @@ Texto livre + campos estruturados opcionais (idade, sexo, antecedentes, medicaç
 - **Aceitação**: `iniciar.sh` abre a app; navegação funcional; fundo animado a ≥30 fps; responsivo (desktop + tablet); sem erros na consola.
 
 ### Fase 2 — Camada LLM e chat base
-- Interface `LLMProvider` (`chat`, `stream`, `vision`, `embed`) com `ClaudeProvider` (SDK `anthropic`, streaming, suporte de imagem) e `OllamaProvider`.
+- Interface `LLMProvider` (`chat`, `stream`, `vision`, `embed`) com `GeminiProvider` (SDK oficial `google-genai`, streaming, imagem/PDF, saída JSON estruturada via `response_schema`, embeddings `gemini-embedding`) e `OllamaProvider` (API REST local em `localhost:11434`).
+- `router.py`: escolhe o fornecedor por regra (privacidade, tamanho do contexto, disponibilidade). Se o Gemini devolver erro de limite (HTTP 429), mostrar aviso, aguardar com *backoff* e oferecer continuar no Ollama.
+- Nome dos modelos configurável em Definições (não fixar no código; o utilizador escolhe da lista devolvida pela API).
+- Opcional: ativar *grounding* com Google Search do Gemini como fonte externa extra (marcada como tal nas citações).
 - Chat com streaming em cada aba; perfil de especialidade carregado de `brain/prompts/<aba>.md`.
 - Persistência de conversas/casos em SQLite.
 - **Aceitação**: mesma conversa funciona nos 2 fornecedores; erros de chave/rede mostram mensagem clara.
@@ -201,7 +204,7 @@ Perfis de prompt + fontes prioritárias (ESC, AHA/ACC, EHRA/HRS) + ferramentas p
 ### Fase 11 — Qualidade, segurança e entrega
 - Testes: unitários (calculadoras, motor de simulação, parsers), integração (RAG, orquestrador com LLM *mockado*), E2E Playwright (navegação das 4 abas, novo caso, simulação).
 - Revisão de segurança: chaves só locais, CORS restrito a `localhost`, sanitização de PDFs/HTML, sem telemetria.
-- Documentação `README.md` (instalação Windows/Mac/Linux, configurar Ollama ou chave Claude, apontar pasta de artigos, limitações, aviso clínico).
+- Documentação `README.md` (instalação Windows/Mac/Linux, configurar Ollama e a chave Gemini (obtida gratuitamente no Google AI Studio), apontar pasta de artigos, limitações, aviso clínico).
 - Script de arranque único; verificação de desempenho com 1000 documentos.
 
 ---
@@ -215,15 +218,16 @@ Perfis de prompt + fontes prioritárias (ESC, AHA/ACC, EHRA/HRS) + ferramentas p
 6. Fases 10–11 → **Marco F**: memória/investigação e entrega.
 
 ## 7. Riscos e mitigação
+- **Limites do plano gratuito do Gemini** → cache de respostas e de pesquisas, orquestrador com menos chamadas (juntar etapas quando possível), recurso automático ao Ollama.
 - **Alucinação clínica** → RAG obrigatório, verificador, calculadoras em código, etiquetas FACTO/INFERÊNCIA/HIPÓTESE.
 - **Direitos de autor (ESC, MSD, livros)** → só indexar o que o utilizador fornece; link-out para o resto.
 - **Dados de doentes (RGPD)** → desidentificação, modo local, nada persistido na cloud.
-- **Qualidade do modelo local** (Ollama) inferior ao Claude → avisar e recomendar modelo mínimo; manter prompts modulares.
+- **Qualidade do modelo local** (Ollama) inferior ao Gemini → avisar e recomendar modelo mínimo; manter prompts modulares.
 - **Guidelines desatualizadas** → metadados de versão/ano, alerta de atualização, pasta local atualizável.
 - **Interpretação de ECG/imagem por IA pouco fiável** → sempre "assistida", com confirmação humana obrigatória.
 
 ## 8. Pontos a confirmar com o utilizador antes da Fase 1
 1. Sistema operativo do computador (Windows/Mac) e caminho da pasta de artigos.
-2. Preferência: usar chave Claude (melhor qualidade, custo por uso) ou só Ollama local (gratuito, requer PC com GPU/RAM adequados)?
+2. ~~Motor de IA~~ — **decidido: Gemini (chave API do utilizador) + Ollama local.** Falta saber a RAM/placa gráfica do PC para escolher o modelo Ollama (ex.: 8–16 GB RAM → modelos 7–8B; com GPU ≥12 GB → modelos maiores).
 3. Se tem chave YouTube Data API (gratuita) e/ou chave NCBI (opcional).
 4. Protocolos institucionais (PDF) a incluir como fonte prioritária.
