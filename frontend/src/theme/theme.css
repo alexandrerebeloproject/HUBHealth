@@ -187,3 +187,26 @@ a.src { color: var(--cyan); }
 .hexchip:hover { background: rgba(30,90,170,.9); color: var(--text); }
 .hexchip.active { background: linear-gradient(135deg, #1b78c8, #0d4a9a); color: #fff; font-weight: 700; }
 @media (max-width: 700px) { .hexchip { padding: 6px 14px; font-size: .68rem; } }
+
+/* ===== Simulação: cenários em vidro sobre fundo urbano ===== */
+.sim-stage { position: relative; border-radius: 18px; padding: 18px; min-height: 70vh; overflow: hidden; border: 1px solid rgba(255,255,255,.14);
+  background: url("./skyline.svg") bottom center / 100% auto no-repeat,
+    radial-gradient(ellipse 60% 40% at 78% 78%, rgba(255,170,90,.55), transparent 70%),
+    radial-gradient(ellipse 50% 50% at 15% 10%, rgba(76,201,240,.28), transparent 70%),
+    linear-gradient(180deg, #0b2a55 0%, #12457a 45%, #1b5a86 70%, #0a2038 100%); }
+.sim-stage::before { content: ""; position: absolute; inset: 0; backdrop-filter: blur(1.5px); pointer-events: none; }
+.glass { background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.05)); backdrop-filter: blur(16px) saturate(1.3); border: 1px solid rgba(255,255,255,.22); border-radius: 18px; box-shadow: 0 10px 34px rgba(0,10,40,.45), inset 0 1px 0 rgba(255,255,255,.25); }
+.sim-head { position: relative; padding: 14px 20px; margin-bottom: 16px; }
+.sim-head h3 { margin: 0 0 4px; }
+.sim-head p { margin: 0; }
+.sim-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.sim-card { text-align: left; color: var(--text); cursor: pointer; padding: 16px; display: flex; flex-direction: column; gap: 6px; transition: transform .2s, border-color .2s, background .2s; min-height: 190px; position: relative; }
+.sim-card:hover, .sim-card:focus-visible { transform: translateY(-4px); border-color: rgba(120,220,255,.8); outline: none; background: linear-gradient(145deg, rgba(255,255,255,.24), rgba(255,255,255,.08)); }
+.sim-ic { position: absolute; right: 14px; top: 12px; font-size: 1.5rem; opacity: .85; }
+.sim-tag { align-self: flex-start; font-size: .65rem; letter-spacing: .12em; padding: 3px 9px; border-radius: 999px; background: rgba(76,201,240,.25); border: 1px solid rgba(76,201,240,.6); }
+.m-sav .sim-tag { background: rgba(255,90,90,.25); border-color: rgba(255,120,120,.7); }
+.m-sbv .sim-tag { background: rgba(110,231,168,.22); border-color: rgba(110,231,168,.7); }
+.m-brady .sim-tag, .m-tachy .sim-tag { background: rgba(255,183,3,.22); border-color: rgba(255,200,60,.7); }
+.sim-card b { font-size: 1.02rem; padding-right: 30px; }
+.sim-card small { font-size: .78rem; line-height: 1.35; opacity: .85; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.sim-card i { margin-top: auto; font-style: normal; font-size: .72rem; letter-spacing: .12em; color: var(--cyan); }
