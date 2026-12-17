@@ -6,6 +6,7 @@ import { openCitation } from "../../rag/open";
 import { retrieveSources, Block } from "../../brain/retrieve";
 import { runCase } from "../../brain/orchestrator";
 import { makeLLM } from "../../brain/llm";
+import { ECG_EXTRACT_SYSTEM, parseEcgJson } from "../caso/ecgExtract";
 import { usePasteFiles } from "../../lib/paste";
 import { ACCEPT, dataUrl, fileToAttachment, totalOk } from "../../lib/files";
 import { Attachment } from "../../llm/types";
@@ -114,13 +115,26 @@ export default function Chat({ profileId }: { profileId: string }) {
     }
   }
   usePasteFiles((fs) => { addFiles(fs); }, !busy);
-  const [auto, setAuto] = useState("");
+  const [auto, setAuto] = useState(""); const [extrair, setExtrair] = useState(0);
+  const anexosRef = useRef<Attachment[]>([]); anexosRef.current = anexos;
   useEffect(() => {
     const a = (e: Event) => { addFiles((e as CustomEvent<File[]>).detail); };
     const b = (e: Event) => setAuto((e as CustomEvent<string>).detail);
+    const x = () => setExtrair((n) => n + 1);
+    window.addEventListener("scc-extrair", x);
     window.addEventListener("scc-attach", a); window.addEventListener("scc-analisar", b);
-    return () => { window.removeEventListener("scc-attach", a); window.removeEventListener("scc-analisar", b); };
+    return () => { window.removeEventListener("scc-attach", a); window.removeEventListener("scc-analisar", b); window.removeEventListener("scc-extrair", x); };
   }, []);
+  useEffect(() => {
+    if (!extrair) return;
+    const done = (d: object): void => void window.dispatchEvent(new CustomEvent("scc-extraido", { detail: d }));
+    const at = anexosRef.current; const s = loadSettings();
+    if (!at.length) { done({ ok: false, erro: "Anexe primeiro o ECG (📎, Ctrl+V ou arrastar)." }); return; }
+    if (s.provider !== "ollama" && !window.confirm("O ECG vai ser enviado à IA (Gemini, na nuvem). Confirma que NÃO contém nome, nº de utente, data de nascimento ou outros dados identificáveis?")) { done({ ok: false, erro: "Cancelado." }); return; }
+    callLLM(s, ECG_EXTRACT_SYSTEM, [{ role: "user", content: "Lê o ECG anexado e devolve o JSON pedido.", attachments: at }], { json: true })
+      .then((r) => { const ex = parseEcgJson(r.text); done(ex ? { ok: true, ex } : { ok: false, erro: "A resposta da IA não veio no formato esperado. Tente de novo ou preencha à mão." }); })
+      .catch((e) => done({ ok: false, erro: e instanceof LLMError ? e.message : "Erro ao ler o ECG." }));
+  }, [extrair]);
   useEffect(() => {
     if (!auto) return; const t = auto; setAuto("");
     if (busy) return;
