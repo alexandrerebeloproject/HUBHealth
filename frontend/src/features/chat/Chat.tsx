@@ -4,6 +4,8 @@ import { pickProvider } from "../../llm/router";
 import { LLMError } from "../../llm/types";
 import { searchLibrary } from "../../rag/search";
 import { openCitation } from "../../rag/open";
+import { searchAll } from "../../sources";
+import { generateQueries } from "../../brain/queries";
 import { Conversation, SourceRef, saveSettings, deleteConversation, listConversations, loadSettings, saveConversation } from "../../lib/store";
 
 const REASONS: Record<string, string> = {
@@ -28,6 +30,7 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; canFallback: boolean } | null>(null);
+  const [useExt, setUseExt] = useState(loadSettings().use_external);
   const [useLib, setUseLib] = useState(loadSettings().use_library);
   const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
@@ -49,14 +52,22 @@ export default function Chat({ profileId }: { profileId: string }) {
     let text = "";
     let sources: SourceRef[] = [];
     let system = profile.prompt;
+    const q = [...c.messages].reverse().find((m) => m.role === "user" && !m.content.startsWith("Continua"))?.content ?? "";
+    const blocks: { n: number; title: string; year: number | null; page: number | null; type: string; text: string }[] = [];
     if (s.use_library) {
       try {
-        const q = [...c.messages].reverse().find((m) => m.role === "user" && !m.content.startsWith("Continua"))?.content ?? "";
         const hits = await searchLibrary(q, 6);
-        sources = hits.map((h, i) => ({ n: i + 1, title: h.doc.title, year: h.doc.year, page: h.page, path: h.doc.path, doi: h.doc.doi, type: h.doc.type }));
-        system += ragBlock(hits.map((h, i) => ({ ...sources[i], text: h.text })));
+        hits.forEach((h) => { const n = blocks.length + 1; sources.push({ n, title: h.doc.title, year: h.doc.year, page: h.page, path: h.doc.path, doi: h.doc.doi, type: h.doc.type, origin: "local" }); blocks.push({ ...sources[n - 1], text: h.text }); });
       } catch { /* sem biblioteca: segue sem fontes */ }
     }
+    if (s.use_external) {
+      try {
+        const qs = await generateQueries(q, s);
+        const { items } = await searchAll(qs.pubmed, s.sources as any, { ncbi: s.ncbi_key, s2: s.s2_key, youtube: s.youtube_key }, { limit: 5 });
+        items.slice(0, 6).forEach((it) => { const n = blocks.length + 1; sources.push({ n, title: it.title, year: it.year, page: null, path: "", doi: it.doi, type: it.evidence, url: it.url, origin: "externa" }); blocks.push({ ...sources[n - 1], text: it.abstract || it.title }); });
+      } catch { /* fontes externas indisponíveis */ }
+    }
+    if (s.use_library || s.use_external) system += ragBlock(blocks);
     try {
       const stop = await primary.stream(system, c.messages, (t) => {
         text += t;
@@ -98,7 +109,7 @@ export default function Chat({ profileId }: { profileId: string }) {
               {m.sources && m.sources.length > 0 && m.content && (
                 <div className="sources">
                   {m.sources.map((s) => (
-                    <button key={s.n} className="src" title={s.path} onClick={() => openCitation(s.path, s.page).catch((e) => setError({ text: String(e.message ?? e), canFallback: false }))}>
+                    <button key={s.n} className="src" title={s.path} onClick={() => (s.url ? Promise.resolve(void window.open(s.url, "_blank")) : openCitation(s.path, s.page)).catch((e) => setError({ text: String(e.message ?? e), canFallback: false }))}>
                       [F{s.n}] {s.title.slice(0, 70)}{s.year ? ` (${s.year})` : ""}{s.page ? ` · p.${s.page}` : ""}
                     </button>
                   ))}
@@ -128,6 +139,7 @@ export default function Chat({ profileId }: { profileId: string }) {
         <div style={{ display: "flex", gap: 16 }}>
           {used && <span className="hint">Fornecedor: {used}</span>}
           <label className="hint"><input type="checkbox" checked={useLib} onChange={(e) => { setUseLib(e.target.checked); saveSettings({ ...loadSettings(), use_library: e.target.checked }); }} /> Usar biblioteca local</label>
+          <label className="hint"><input type="checkbox" checked={useExt} onChange={(e) => { setUseExt(e.target.checked); saveSettings({ ...loadSettings(), use_external: e.target.checked }); }} /> Pesquisar fontes externas (PubMed…)</label>
         </div>
       </section>
     </div>

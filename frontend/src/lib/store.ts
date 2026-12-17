@@ -8,6 +8,11 @@ export interface Settings {
   ollama_vision_model: string;
   ollama_embed_model: string;
   use_library: boolean;
+  use_external: boolean;
+  sources: Record<string, boolean>;
+  ncbi_key: string;
+  s2_key: string;
+  youtube_key: string;
 }
 
 export const DEFAULTS: Settings = {
@@ -19,6 +24,11 @@ export const DEFAULTS: Settings = {
   ollama_vision_model: "gemma3:4b",
   ollama_embed_model: "bge-m3",
   use_library: true,
+  use_external: false,
+  sources: { pubmed: true, pmc: false, clinicaltrials: false, semanticscholar: true, openalex: true, youtube: false },
+  ncbi_key: "",
+  s2_key: "",
+  youtube_key: "",
 };
 
 const KEY = "scc.settings.v1";
@@ -92,7 +102,7 @@ export async function countFiles(): Promise<number> {
 
 // ---- Conversas (IndexedDB) ----
 export interface Conversation { id: string; profile: string; title: string; updated: number; messages: { role: "user" | "assistant"; content: string; sources?: SourceRef[] }[] }
-export interface SourceRef { n: number; title: string; year: number | null; page: number | null; path: string; doi: string | null; type: string }
+export interface SourceRef { n: number; title: string; year: number | null; page: number | null; path: string; doi: string | null; type: string; url?: string; origin?: "local" | "externa" }
 
 async function convDb(): Promise<IDBDatabase> {
   return new Promise((res, rej) => {

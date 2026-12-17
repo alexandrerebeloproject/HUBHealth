@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Externas from "./Externas";
 import { fsSupported, libraryStatus, regrantLibrary } from "../../lib/store";
 import { clearAll, DocRec } from "../../rag/db";
 import { reindex, Progress } from "../../rag/ingest";
@@ -73,6 +74,7 @@ export default function Fontes() {
           </div>
         ))}
       </div>
+      <Externas />
     </div>
   );
 }
