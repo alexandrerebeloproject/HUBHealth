@@ -93,3 +93,11 @@ button, input, select { font: inherit; color: inherit; }
 a.badge, .hit a { color: var(--cyan); text-decoration: none; }
 a.badge:hover, .hit a:hover { text-decoration: underline; }
 a.src { color: var(--cyan); }
+
+.case details { margin: 6px 0; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+.case summary { cursor: pointer; font-weight: 600; }
+.case h4 { margin: 14px 0 6px; color: var(--cyan); }
+.case .narr { white-space: pre-wrap; line-height: 1.6; }
+.items { padding-left: 18px; } .items li { margin: 6px 0; }
+.cite { color: var(--cyan); }
+.msg.assistant:has(.case) { max-width: 100%; align-self: stretch; }

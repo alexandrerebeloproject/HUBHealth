@@ -43,7 +43,7 @@ export function parseGeminiEvent(json: string): { text: string; error?: string; 
 export function geminiProvider(key: string, model: string): LLMProvider {
   return {
     name: "gemini",
-    async stream(system, history: Msg[], onToken, signal) {
+    async stream(system, history: Msg[], onToken, signal, opts) {
       if (!key) throw new LLMError("Falta a chave API do Gemini (Definições).", "key");
       if (!model) throw new LLMError("Escolha um modelo Gemini em Definições.", "other");
       let r: Response;
@@ -53,6 +53,7 @@ export function geminiProvider(key: string, model: string): LLMProvider {
           headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
+            generationConfig: opts?.json ? { responseMimeType: "application/json" } : undefined,
             contents: history.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
           }),
         });

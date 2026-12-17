@@ -8,5 +8,5 @@ export class LLMError extends Error {
 export interface LLMProvider {
   name: "gemini" | "ollama";
   /** Devolve o motivo de paragem se a resposta não terminou normalmente. */
-  stream(system: string, history: Msg[], onToken: (t: string) => void, signal?: AbortSignal): Promise<string | void>;
+  stream(system: string, history: Msg[], onToken: (t: string) => void, signal?: AbortSignal, opts?: { json?: boolean }): Promise<string | void>;
 }
