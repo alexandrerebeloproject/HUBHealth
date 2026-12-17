@@ -1,31 +1,57 @@
 import { pickProvider } from "../llm/router";
-import { LLMError } from "../llm/types";
+import { LLMError, LLMProvider, Msg } from "../llm/types";
 import { Settings } from "../lib/store";
+import { Act, noAct, PROVIDER_LABEL } from "./activity";
 import { LLMFn } from "./orchestrator";
 
 const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((res) => { const t = setTimeout(res, ms); signal?.addEventListener("abort", () => { clearTimeout(t); res(); }); });
 
+export interface CallOpts { signal?: AbortSignal; onToken?: (t: string) => void; json?: boolean; act?: Act; retries?: number }
+export interface CallResult { text: string; stop?: string; provider: "gemini" | "ollama" }
+
 /**
- * Adaptador: chamada única. Em limite de pedidos (429) espera e repete até 2 vezes.
- * O recurso ao Ollama só acontece em modo "Automático"; se também falhar, mostra o erro ORIGINAL.
+ * Chamada ao LLM com registo de atividade:
+ *  - limite de pedidos (429): espera e repete (retries, por defeito 2);
+ *  - em modo «Automático», se o Gemini falhar, passa para o Ollama (e regista a passagem);
+ *  - se o Ollama também falhar, mostra o erro ORIGINAL.
+ * Se já houve texto em streaming, não repete (evita duplicar): propaga o erro.
  */
-export function makeLLM(s: Settings, signal?: AbortSignal, onNote?: (m: string) => void): LLMFn {
-  return async (system, user, opts) => {
-    const { primary, fallback } = pickProvider(s);
-    const run = async (p: typeof primary) => { let out = ""; await p.stream(system, [{ role: "user", content: user }], (t) => { out += t; opts?.onToken?.(t); }, signal, { json: opts?.json }); return out; };
-    let err: unknown;
-    for (let i = 0; i < 3; i++) {
-      try { return await run(primary); }
-      catch (e) {
-        err = e;
-        if (e instanceof LLMError && e.kind === "rate" && i < 2) { const w = 20 * (i + 1); onNote?.(`Limite de pedidos do Gemini: a aguardar ${w} s e a repetir…`); await sleep(w * 1000, signal); continue; }
-        break;
-      }
-    }
-    if (fallback && s.provider === "auto" && err instanceof LLMError && (err.kind === "rate" || err.kind === "network")) {
-      try { return await run(fallback); }
-      catch { throw new LLMError(`${err.message} (O Ollama também não está acessível.)`, err.kind); }
-    }
-    throw err;
+export async function callLLM(s: Settings, system: string, history: Msg[], o: CallOpts = {}): Promise<CallResult> {
+  const act = o.act ?? noAct; const { primary, fallback } = pickProvider(s);
+  let emitted = 0;
+  const attempt = async (p: LLMProvider): Promise<CallResult> => {
+    const L = PROVIDER_LABEL[p.name]; let first = true; let text = "";
+    act("provider", `A enviar o pedido ao ${L}…`, p.name);
+    const stop = await p.stream(system, history, (t) => {
+      if (first) { first = false; act("provider", `${L} a responder…`, p.name); }
+      emitted++; text += t; o.onToken?.(t);
+    }, o.signal, { json: o.json });
+    return { text, stop: stop || undefined, provider: p.name };
   };
+  let err: unknown;
+  // Em «Automático» com Ollama disponível, não espera: passa logo para o Ollama.
+  const retries = fallback && s.provider === "auto" ? 0 : (o.retries ?? 2);
+  for (let i = 0; i <= retries; i++) {
+    try { return await attempt(primary); }
+    catch (e) {
+      err = e;
+      if (e instanceof LLMError && e.kind === "rate" && i < retries && !emitted) {
+        const w = 20 * (i + 1); act("wait", `${PROVIDER_LABEL[primary.name]}: limite de pedidos. A aguardar ${w} s antes de repetir…`, primary.name);
+        await sleep(w * 1000, o.signal); continue;
+      }
+      break;
+    }
+  }
+  if (fallback && s.provider === "auto" && !emitted && err instanceof LLMError && (err.kind === "rate" || err.kind === "network")) {
+    act("switch", `${PROVIDER_LABEL[primary.name]} indisponível (${err.message}) — a passar o pensamento para o Ollama…`, "ollama");
+    try { return await attempt(fallback); }
+    catch { act("error", "O Ollama também não respondeu.", "ollama"); throw new LLMError(`${err.message} (O Ollama também não está acessível.)`, err.kind); }
+  }
+  if (err instanceof LLMError) act("error", err.message, primary.name);
+  throw err;
+}
+
+/** Adaptador para o orquestrador: uma pergunta, uma resposta. */
+export function makeLLM(s: Settings, signal?: AbortSignal, act?: Act): LLMFn {
+  return async (system, user, opts) => (await callLLM(s, system, [{ role: "user", content: user }], { signal, act, json: opts?.json, onToken: opts?.onToken })).text;
 }

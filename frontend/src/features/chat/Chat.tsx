@@ -7,6 +7,9 @@ import { retrieveSources, Block } from "../../brain/retrieve";
 import { runCase } from "../../brain/orchestrator";
 import { makeLLM } from "../../brain/llm";
 import CaseView from "./CaseView";
+import ActivityLog from "./ActivityLog";
+import { ActEvent, createLog } from "../../brain/activity";
+import { callLLM } from "../../brain/llm";
 import { Conversation, SourceRef, saveSettings, deleteConversation, listConversations, loadSettings, saveConversation } from "../../lib/store";
 
 const REASONS: Record<string, string> = {
@@ -34,7 +37,8 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [useExt, setUseExt] = useState(loadSettings().use_external);
   const [useLib, setUseLib] = useState(loadSettings().use_library);
   const [modo, setModo] = useState<"rapida" | "caso">("rapida");
-  const [step, setStep] = useState("");
+  const [live, setLive] = useState<ActEvent[]>([]);
+  const startRef = useRef(0);
   const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
   const abort = useRef<AbortController | null>(null);
@@ -46,52 +50,53 @@ export default function Chat({ profileId }: { profileId: string }) {
 
   async function run(c: Conversation, forceOllama = false) {
     setBusy(true); setError(null); setNotice("");
-    const s = loadSettings();
-    const { primary, fallback } = pickProvider(forceOllama ? { ...s, provider: "ollama" } : s);
-    setUsed(primary.name);
+    const s0 = loadSettings(); const s = forceOllama ? { ...s0, provider: "ollama" as const } : s0;
     abort.current = new AbortController();
+    const log = createLog(setLive); startRef.current = Date.now(); setLive([]);
     const withReply: Conversation = { ...c, messages: [...c.messages, { role: "assistant", content: "" }] };
     setConv(withReply);
-    let text = "";
-    let sources: SourceRef[] = [];
-    let system = profile.prompt;
+    let text = ""; let sources: SourceRef[] = []; let system = profile.prompt; let provider = "";
     const q = [...c.messages].reverse().find((m) => m.role === "user" && !m.content.startsWith("Continua"))?.content ?? "";
-    const blocks: Block[] = [];
-    if ((s.use_library || s.use_external) && q) { const r = await retrieveSources(q, s); sources = r.sources; blocks.push(...r.blocks); }
-    if (s.use_library || s.use_external) system += ragBlock(blocks);
     try {
-      const stop = await primary.stream(system, c.messages, (t) => {
-        text += t;
-        setConv({ ...withReply, messages: [...c.messages, { role: "assistant", content: text, sources }] });
-      }, abort.current.signal);
-      if (stop) setNotice(REASONS[stop] ?? `A resposta parou antes do fim (${stop}).`);
+      if ((s.use_library || s.use_external) && q) {
+        const r = await retrieveSources(q, s, log.act); sources = r.sources;
+        system += ragBlock(r.blocks);
+      } else log.act("info", "Sem pesquisa de fontes (opções desligadas): resposta com conhecimento geral do modelo.");
+      const r = await callLLM(s, system, c.messages, {
+        signal: abort.current.signal, act: log.act,
+        onToken: (t) => { text += t; setConv({ ...withReply, messages: [...c.messages, { role: "assistant", content: text, sources }] }); },
+      });
+      provider = r.provider; setUsed(provider);
+      if (r.stop) { setNotice(REASONS[r.stop] ?? `A resposta parou antes do fim (${r.stop}).`); log.act("warn", REASONS[r.stop] ?? `A resposta parou antes do fim (${r.stop}).`); }
+      log.act("ok", `Concluído em ${(log.elapsed() / 1000).toFixed(1).replace(".", ",")} s (${text.length} caracteres).`, r.provider);
     } catch (e) {
       const err = e instanceof LLMError ? e : new LLMError("Erro inesperado.");
-      setError({ text: err.message, canFallback: !!fallback && err.kind !== "key" });
+      const { fallback } = pickProvider(s);
+      setError({ text: err.message, canFallback: !!fallback && err.kind !== "key" && s.provider !== "ollama" });
     }
-    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text, sources }] : c.messages };
-    setConv(final);
+    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text, sources, log: log.events }] : c.messages };
+    setConv(final); setLive([]);
     if (final.messages.length) await saveConversation(final).then(refresh).catch(() => {});
     setBusy(false);
   }
 
   async function runCaso(c: Conversation) {
-    setBusy(true); setError(null); setNotice(""); setStep("");
+    setBusy(true); setError(null); setNotice("");
     const s = loadSettings(); abort.current = new AbortController();
-    const base: Conversation = { ...c, messages: [...c.messages, { role: "assistant", content: "" }] };
-    setConv(base);
+    const log = createLog(setLive); startRef.current = Date.now(); setLive([]);
+    setConv({ ...c, messages: [...c.messages, { role: "assistant", content: "" }] });
     try {
       const text = c.messages[c.messages.length - 1].content;
       const r = await runCase(text, profile.prompt, {
-        llm: makeLLM(s, abort.current.signal, setStep), retrieve: (q) => retrieveSources(q, s), onStep: setStep,
-        onToken: undefined,
+        llm: makeLLM(s, abort.current.signal, log.act), retrieve: (q) => retrieveSources(q, s, log.act), onStep: (m) => log.act("info", m),
       });
-      const final: Conversation = { ...c, updated: Date.now(), messages: [...c.messages, { role: "assistant", content: r.narrative, sources: r.sources, caso: r }] };
+      log.act("ok", `Caso completo concluído em ${(log.elapsed() / 1000).toFixed(1).replace(".", ",")} s.`);
+      const final: Conversation = { ...c, updated: Date.now(), messages: [...c.messages, { role: "assistant", content: r.narrative, sources: r.sources, caso: r, log: log.events }] };
       setConv(final); await saveConversation(final).then(refresh).catch(() => {});
     } catch (e) {
       setConv(c); setError({ text: e instanceof LLMError ? e.message : "Erro ao analisar o caso.", canFallback: false });
     }
-    setStep(""); setBusy(false);
+    setLive([]); setBusy(false);
   }
 
   function send() {
@@ -116,6 +121,7 @@ export default function Chat({ profileId }: { profileId: string }) {
           {conv.messages.length === 0 && <p className="hint">{profile.titulo}: escreva uma pergunta ou um caso fictício/desidentificado.</p>}
           {conv.messages.map((m, i) => (
             <div key={i} className={`msg ${m.role}`}>{m.caso ? <CaseView r={m.caso} /> : (m.content || (busy ? "…" : ""))}
+              {m.log && m.log.length > 0 && <ActivityLog events={m.log} live={false} />}
               {!m.caso && m.sources && m.sources.length > 0 && m.content && (
                 <div className="sources">
                   {m.sources.map((s) => (
@@ -128,6 +134,7 @@ export default function Chat({ profileId }: { profileId: string }) {
               )}
             </div>
           ))}
+          {busy && <ActivityLog events={live} live startedAt={startRef.current} />}
           {error && (
             <div className="msg err" role="alert">{error.text}
               {error.canFallback && <> <button className="btn" onClick={() => run({ ...conv, messages: conv.messages.filter((m, i, a) => !(i === a.length - 1 && m.role === "assistant" && !m.content)) }, true)}>Continuar no Ollama</button></>}
@@ -140,7 +147,6 @@ export default function Chat({ profileId }: { profileId: string }) {
           )}
           <div ref={endRef} />
         </div>
-        {step && <div className="hint" role="status">⏳ {step}</div>}
         <div className="chat-input">
           <textarea value={input} rows={3} placeholder="Escreva aqui… (Enter envia, Shift+Enter nova linha)" disabled={busy}
             onChange={(e) => setInput(e.target.value)}

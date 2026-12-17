@@ -1,4 +1,5 @@
-import { pickProvider } from "../llm/router";
+import { Act, noAct } from "./activity";
+import { callLLM } from "./llm";
 import { Settings } from "../lib/store";
 
 export interface Queries { pubmed: string; general: string; pt?: string }
@@ -16,12 +17,14 @@ const SYS = `Converte a pergunta/caso clínico numa pesquisa bibliográfica. Res
 
 const cache = new Map<string, Queries>();
 
-export async function generateQueries(text: string, s: Settings): Promise<Queries> {
-  const hit = cache.get(text); if (hit) return hit;
-  const { primary } = pickProvider(s); let out = "";
-  try { await primary.stream(SYS, [{ role: "user", content: text.slice(0, 3000) }], (t) => (out += t)); } catch { return fallbackQueries(text); }
-  const r = parseQueriesJson(out); if (!r) return fallbackQueries(text);
-  cache.set(text, r); return r;
+export async function generateQueries(text: string, s: Settings, act: Act = noAct): Promise<Queries> {
+  const hit = cache.get(text); if (hit) { act("ok", "Pesquisa bilingue reaproveitada (cache)."); return hit; }
+  act("info", "A traduzir a pergunta e a gerar palavras-chave (PT/EN, PICO/MeSH)…");
+  let out = "";
+  try { out = (await callLLM(s, SYS, [{ role: "user", content: text.slice(0, 3000) }], { json: true, act, retries: 0 })).text; }
+  catch { act("warn", "Não foi possível gerar a pesquisa com IA: uso o texto original."); return fallbackQueries(text); }
+  const r = parseQueriesJson(out); if (!r) { act("warn", "Resposta da IA sem JSON válido: uso o texto original."); return fallbackQueries(text); }
+  cache.set(text, r); act("ok", `Palavras-chave: ${r.general}${r.pt ? " | " + r.pt : ""}`); return r;
 }
 
 /** Pergunta original + palavras-chave em inglês e português, para pesquisar a biblioteca em qualquer das duas línguas. */
