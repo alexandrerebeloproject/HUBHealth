@@ -52,7 +52,7 @@ export default function Shell() {
             </div>
           )}
           <main className="content">
-            {section === "home" && <Home />}
+            {section === "home" && <Home onGo={go} />}
             {section === "definicoes" && <Definicoes />}
             {section === "geral" && sub === 0 && <Chat key="geral" profileId="geral" />}
             {section === "geral" && sub === 1 && <NovoCaso />}
