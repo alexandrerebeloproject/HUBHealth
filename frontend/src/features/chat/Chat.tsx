@@ -7,6 +7,8 @@ import { retrieveSources, Block } from "../../brain/retrieve";
 import { runCase } from "../../brain/orchestrator";
 import { makeLLM } from "../../brain/llm";
 import { ECG_EXTRACT_SYSTEM, parseEcgJson } from "../caso/ecgExtract";
+import { memoriaBloco, notasRelevantes } from "../../memoria/similar";
+import { listNotas, usarMemoria } from "../../memoria/store";
 import { usePasteFiles } from "../../lib/paste";
 import { ACCEPT, dataUrl, fileToAttachment, totalOk } from "../../lib/files";
 import { Attachment } from "../../llm/types";
@@ -70,6 +72,7 @@ export default function Chat({ profileId }: { profileId: string }) {
         const r = await retrieveSources(q, s, log.act); sources = r.sources;
         system += ragBlock(r.blocks);
       } else log.act("info", "Sem pesquisa de fontes (opções desligadas): resposta com conhecimento geral do modelo.");
+      if (usarMemoria() && q) { const rel = notasRelevantes(q, listNotas()); if (rel.length) { system += memoriaBloco(rel); log.act("info", `Memória: ${rel.length} nota(s) pessoal(is) usada(s) como contexto (não são fontes).`); } }
       const r = await callLLM(s, system, c.messages, {
         signal: abort.current.signal, act: log.act,
         onToken: (t) => { text += t; setConv({ ...withReply, messages: [...c.messages, { role: "assistant", content: text, sources }] }); },
@@ -95,7 +98,8 @@ export default function Chat({ profileId }: { profileId: string }) {
     setConv({ ...c, messages: [...c.messages, { role: "assistant", content: "" }] });
     try {
       const text = c.messages[c.messages.length - 1].content;
-      const r = await runCase(text, profile.prompt, {
+      const rel = usarMemoria() ? notasRelevantes(text, listNotas()) : []; if (rel.length) log.act("info", `Memória: ${rel.length} nota(s) pessoal(is) usada(s) como contexto (não são fontes).`);
+      const r = await runCase(text, profile.prompt + memoriaBloco(rel), {
         llm: makeLLM(s, abort.current.signal, log.act), retrieve: (q) => retrieveSources(q, s, log.act), onStep: (m) => log.act("info", m),
       });
       log.act("ok", `Caso completo concluído em ${(log.elapsed() / 1000).toFixed(1).replace(".", ",")} s.`);
