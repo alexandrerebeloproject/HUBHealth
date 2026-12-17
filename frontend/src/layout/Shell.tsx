@@ -1,5 +1,6 @@
 import { useState } from "react";
 import EcgBackground from "../theme/EcgBackground";
+import Memoria from "../features/memoria/Memoria";
 import Simulacao from "../features/simulacao/Simulacao";
 import FerramentasCardio from "../features/caso/FerramentasCardio";
 import { GERAL_SUBTABS, CARDIO_SUBTABS, CROSS_TABS, MAIN_TABS, SectionId } from "./nav";
@@ -62,7 +63,7 @@ export default function Shell() {
             {section === "cardio" && <><FerramentasCardio sub={sub} /><Chat key={`cardio-${sub}`} profileId={`cardio-${sub}`} /></>}
             {section === "fontes" && <Fontes />}
             {section === "casos" && <Casos />}
-            {section === "memoria" && <Placeholder title={TITLES[section]} />}
+            {section === "memoria" && <Memoria />}
           </main>
           <footer className="disclaimer">
             Apoio ao raciocínio clínico; não substitui julgamento profissional nem protocolos da instituição.
