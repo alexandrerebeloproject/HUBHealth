@@ -30,7 +30,7 @@ export async function getText(url: string, opts: { host: string; minMs: number; 
   if (hit && Date.now() - hit.t < (opts.ttl ?? 86_400_000)) return hit.v;
   await throttle(opts.host, opts.minMs);
   let r: Response;
-  try { r = await fetch(url, { headers: opts.headers }); } catch { throw new HttpError(0, "sem ligação"); }
+  try { r = await fetch(url, { headers: opts.headers }); } catch { throw new HttpError(0, "sem ligação ou limite de pedidos (CORS)"); }
   if (!r.ok) throw new HttpError(r.status, r.status === 429 ? "limite de pedidos" : `erro ${r.status}`);
   const t = await r.text(); await cset(key, t); return t;
 }
