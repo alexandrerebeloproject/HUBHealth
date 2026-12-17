@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { ALGORITMOS } from "../../sim/algoritmos";
 import { loadVersao } from "../../sim/versao";
 import FontesSim from "./FontesSim";
+import QuizOrganizador from "./QuizOrganizador";
 import { limparSessoes, listarSessoes } from "../../sim/sessoes";
 import Chat from "../chat/Chat";
 import Treino from "./Treino";
 
-const TABS = ["Treinar", "Algoritmos", "Desempenho", "Fontes", "Mentor"];
+const TABS = ["Treinar", "Algoritmos", "Desempenho", "Fontes", "Mentor", "Quiz"];
 const useVersao = () => { const [v, setV] = useState(loadVersao()); useEffect(() => { const h = () => setV(loadVersao()); window.addEventListener("scc-versao", h); return () => window.removeEventListener("scc-versao", h); }, []); return v; };
 
 function Algoritmos() {
@@ -42,6 +43,7 @@ export default function Simulacao() {
       {tab === 1 && <Algoritmos />}
       {tab === 2 && <Desempenho />}
       {tab === 3 && <FontesSim />}
+      {tab === 5 && <QuizOrganizador />}
       {tab === 4 && <Chat key="sim-chat" profileId="simulacao" />}
     </div>
   );
