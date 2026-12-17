@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { PROFILES } from "../../brain/prompts";
+import { PROFILES, ragBlock } from "../../brain/prompts";
 import { pickProvider } from "../../llm/router";
 import { LLMError } from "../../llm/types";
-import { Conversation, deleteConversation, listConversations, loadSettings, saveConversation } from "../../lib/store";
+import { searchLibrary } from "../../rag/search";
+import { openCitation } from "../../rag/open";
+import { Conversation, SourceRef, saveSettings, deleteConversation, listConversations, loadSettings, saveConversation } from "../../lib/store";
 
 const REASONS: Record<string, string> = {
   MAX_TOKENS: "A resposta atingiu o limite de tamanho do modelo e ficou incompleta.",
@@ -11,6 +13,11 @@ const REASONS: Record<string, string> = {
   BLOCKED: "O pedido foi bloqueado pelo Gemini.",
   RECITATION: "O Gemini parou a resposta por filtro de citação.",
 };
+
+/** [Fn] usados na resposta que não correspondem a nenhuma fonte recuperada. */
+export function badCites(text: string, n: number): number[] {
+  return [...new Set([...text.matchAll(/\[F(\d+)\]/g)].map((m) => Number(m[1])).filter((k) => k > n || k < 1))];
+}
 
 const newConv = (profile: string): Conversation => ({ id: crypto.randomUUID(), profile, title: "Nova conversa", updated: Date.now(), messages: [] });
 
@@ -21,6 +28,7 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; canFallback: boolean } | null>(null);
+  const [useLib, setUseLib] = useState(loadSettings().use_library);
   const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
   const abort = useRef<AbortController | null>(null);
@@ -39,17 +47,27 @@ export default function Chat({ profileId }: { profileId: string }) {
     const withReply: Conversation = { ...c, messages: [...c.messages, { role: "assistant", content: "" }] };
     setConv(withReply);
     let text = "";
+    let sources: SourceRef[] = [];
+    let system = profile.prompt;
+    if (s.use_library) {
+      try {
+        const q = [...c.messages].reverse().find((m) => m.role === "user" && !m.content.startsWith("Continua"))?.content ?? "";
+        const hits = await searchLibrary(q, 6);
+        sources = hits.map((h, i) => ({ n: i + 1, title: h.doc.title, year: h.doc.year, page: h.page, path: h.doc.path, doi: h.doc.doi, type: h.doc.type }));
+        system += ragBlock(hits.map((h, i) => ({ ...sources[i], text: h.text })));
+      } catch { /* sem biblioteca: segue sem fontes */ }
+    }
     try {
-      const stop = await primary.stream(profile.prompt, c.messages, (t) => {
+      const stop = await primary.stream(system, c.messages, (t) => {
         text += t;
-        setConv({ ...withReply, messages: [...c.messages, { role: "assistant", content: text }] });
+        setConv({ ...withReply, messages: [...c.messages, { role: "assistant", content: text, sources }] });
       }, abort.current.signal);
       if (stop) setNotice(REASONS[stop] ?? `A resposta parou antes do fim (${stop}).`);
     } catch (e) {
       const err = e instanceof LLMError ? e : new LLMError("Erro inesperado.");
       setError({ text: err.message, canFallback: !!fallback && err.kind !== "key" });
     }
-    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text }] : c.messages };
+    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text, sources }] : c.messages };
     setConv(final);
     if (final.messages.length) await saveConversation(final).then(refresh).catch(() => {});
     setBusy(false);
@@ -76,7 +94,18 @@ export default function Chat({ profileId }: { profileId: string }) {
         <div className="chat-msgs">
           {conv.messages.length === 0 && <p className="hint">{profile.titulo}: escreva uma pergunta ou um caso fictício/desidentificado.</p>}
           {conv.messages.map((m, i) => (
-            <div key={i} className={`msg ${m.role}`}>{m.content || (busy ? "…" : "")}</div>
+            <div key={i} className={`msg ${m.role}`}>{m.content || (busy ? "…" : "")}
+              {m.sources && m.sources.length > 0 && m.content && (
+                <div className="sources">
+                  {m.sources.map((s) => (
+                    <button key={s.n} className="src" title={s.path} onClick={() => openCitation(s.path, s.page).catch((e) => setError({ text: String(e.message ?? e), canFallback: false }))}>
+                      [F{s.n}] {s.title.slice(0, 70)}{s.year ? ` (${s.year})` : ""}{s.page ? ` · p.${s.page}` : ""}
+                    </button>
+                  ))}
+                  {badCites(m.content, m.sources.length).length > 0 && <span className="badge warn">Citação inexistente: {badCites(m.content, m.sources.length).map((n) => `[F${n}]`).join(" ")}</span>}
+                </div>
+              )}
+            </div>
           ))}
           {error && (
             <div className="msg err" role="alert">{error.text}
@@ -96,7 +125,10 @@ export default function Chat({ profileId }: { profileId: string }) {
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
           {busy ? <button className="btn" onClick={() => abort.current?.abort()}>Parar</button> : <button className="btn" onClick={send}>Enviar</button>}
         </div>
-        {used && <span className="hint">Fornecedor: {used}</span>}
+        <div style={{ display: "flex", gap: 16 }}>
+          {used && <span className="hint">Fornecedor: {used}</span>}
+          <label className="hint"><input type="checkbox" checked={useLib} onChange={(e) => { setUseLib(e.target.checked); saveSettings({ ...loadSettings(), use_library: e.target.checked }); }} /> Usar biblioteca local</label>
+        </div>
       </section>
     </div>
   );

@@ -82,3 +82,10 @@ button, input, select { font: inherit; color: inherit; }
 .chat-input textarea { flex: 1; resize: vertical; background: rgba(2,11,31,.7); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; color: var(--text); font: inherit; }
 .content.chat-content { display: flex; flex-direction: column; }
 @media (max-width: 900px) { .chat { grid-template-columns: 1fr; } .chat-list { max-height: 140px; } }
+
+.sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.src { background: rgba(76,201,240,.12); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: .78rem; color: var(--cyan); cursor: pointer; text-align: left; }
+.src:hover { background: rgba(76,201,240,.25); }
+.search { background: rgba(2,11,31,.7); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; color: var(--text); }
+.hit { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hit p { flex-basis: 100%; margin: 0; }

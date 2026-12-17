@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { chunkPages, CHUNK_CHARS } from "../chunk";
+import { classify } from "../classify";
+import { buildIndex, search, tokenize } from "../bm25";
+import { docxToText } from "../extract";
+import { badCites } from "../../features/chat/Chat";
+
+describe("chunk", () => {
+  it("preserva páginas e respeita tamanho", () => {
+    const para = (w: string) => (w + " ").repeat(150);
+    const pages = [1, 2, 3, 4, 5].map((n) => ({ page: n, text: [para("alfa"), para("beta"), para("gama")].join("\n") }));
+    const c = chunkPages(pages);
+    expect(c.length).toBeGreaterThan(2);
+    expect(c.every((x) => x.text.length <= CHUNK_CHARS + 600)).toBe(true);
+    expect(c[0].page).toBe(1);
+    expect(c[c.length - 1].page).toBeGreaterThan(1);
+  });
+  it("parágrafo gigante é partido", () => {
+    expect(chunkPages([{ page: null, text: "x".repeat(10000) }]).length).toBeGreaterThan(2);
+  });
+  it("texto curto", () => expect(chunkPages([{ page: 1, text: "Texto de teste com mais de quarenta caracteres no total." }]).length).toBe(1));
+});
+describe("bm25", () => {
+  const ix = buildIndex([
+    { id: 1, text: "Fibrilhação auricular e anticoagulação oral em doentes idosos" },
+    { id: 2, text: "Diálise peritoneal e peritonite" },
+    { id: 3, text: "Ressuscitação cardiopulmonar avançada" },
+  ]);
+  it("encontra por acentos e plural", () => expect(search(ix, "fibrilhacao auriculares")[0].id).toBe(1));
+  it("sem correspondência", () => expect(search(ix, "xyzzy")).toEqual([]));
+  it("tokenize", () => expect(tokenize("O Coração é de ouro")).toEqual(["coracao", "ouro"]));
+});
+describe("classify", () => {
+  it("guideline cardio", () => {
+    const m = classify("Cardiologia/ESC/2024 ESC Guidelines atrial fibrillation.pdf", "2024 ESC Guidelines", "doi 10.1093/eurheartj/ehae176 ...");
+    expect(m.type).toBe("guideline"); expect(m.specialties).toContain("Cardiologia"); expect(m.year).toBe(2024); expect(m.doi).toBe("10.1093/eurheartj/ehae176");
+  });
+  it("RCT", () => expect(classify("a.pdf", "A randomized trial of X", "").type).toBe("RCT"));
+});
+describe("docx", () => it("extrai texto", () => expect(docxToText("<w:p><w:r><w:t>Olá &amp; mundo</w:t></w:r></w:p><w:p><w:t>2</w:t></w:p>")).toBe("Olá & mundo\n2\n")));
+describe("citações", () => it("deteta inexistentes", () => expect(badCites("a [F1] b [F7] c [F0]", 3)).toEqual([7, 0])));
