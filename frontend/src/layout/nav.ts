@@ -15,3 +15,5 @@ export const CROSS_TABS: { id: SectionId; label: string }[] = [
 ];
 
 export const CARDIO_SUBTABS = ["Arritmologia", "Estudos Eletrofisiológicos", "Hemodinâmica", "UCIC / Cardio"];
+
+export const GERAL_SUBTABS = ["Chat", "Novo caso", "Calculadoras", "Segurança do doente"];

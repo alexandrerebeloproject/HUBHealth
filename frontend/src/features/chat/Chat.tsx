@@ -6,6 +6,8 @@ import { openCitation } from "../../rag/open";
 import { retrieveSources, Block } from "../../brain/retrieve";
 import { runCase } from "../../brain/orchestrator";
 import { makeLLM } from "../../brain/llm";
+import { ACCEPT, dataUrl, fileToAttachment, totalOk } from "../../lib/files";
+import { Attachment } from "../../llm/types";
 import CaseView from "./CaseView";
 import ActivityLog from "./ActivityLog";
 import { ActEvent, createLog } from "../../brain/activity";
@@ -39,6 +41,8 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [modo, setModo] = useState<"rapida" | "caso">("rapida");
   const [live, setLive] = useState<ActEvent[]>([]);
   const startRef = useRef(0);
+  const [anexos, setAnexos] = useState<Attachment[]>([]);
+  const [anexMsg, setAnexMsg] = useState("");
   const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
   const abort = useRef<AbortController | null>(null);
@@ -57,6 +61,7 @@ export default function Chat({ profileId }: { profileId: string }) {
     setConv(withReply);
     let text = ""; let sources: SourceRef[] = []; let system = profile.prompt; let provider = "";
     const q = [...c.messages].reverse().find((m) => m.role === "user" && !m.content.startsWith("Continua"))?.content ?? "";
+    if (c.messages.some((m) => (m.attachments?.length ?? 0) > 0)) system += "\n\nO utilizador anexou imagem(ns)/PDF. Descreve primeiro, de forma objetiva, o que vês (com as tuas incertezas e limites), sem repetir dados identificáveis; só depois interpreta, deixando claro que a leitura é assistida e pedindo ao utilizador que a confirme ou corrija antes de a considerar um facto.";
     try {
       if ((s.use_library || s.use_external) && q) {
         const r = await retrieveSources(q, s, log.act); sources = r.sources;
@@ -99,10 +104,19 @@ export default function Chat({ profileId }: { profileId: string }) {
     setLive([]); setBusy(false);
   }
 
+  async function addFiles(files: FileList | null) {
+    if (!files) return; setAnexMsg("");
+    for (const f of Array.from(files)) {
+      try { const a = await fileToAttachment(f); setAnexos((l) => (totalOk([...l, a]) ? [...l, a] : (setAnexMsg("Anexos demasiado grandes no total (máx. ≈18 MB)."), l))); }
+      catch (e: any) { setAnexMsg(e.message); }
+    }
+  }
+
   function send() {
     const t = input.trim(); if (!t || busy) return;
-    const c: Conversation = { ...conv, title: conv.messages.length ? conv.title : t.slice(0, 50), messages: [...conv.messages, { role: "user", content: t }] };
-    setInput(""); if (modo === "caso") runCaso(c); else run(c);
+    if (anexos.length && loadSettings().provider !== "ollama" && !window.confirm("Os anexos vão ser enviados à IA (Gemini, na nuvem). Confirma que NÃO contêm nome, nº de utente, data de nascimento ou outros dados identificáveis?")) return;
+    const c: Conversation = { ...conv, title: conv.messages.length ? conv.title : t.slice(0, 50), messages: [...conv.messages, { role: "user", content: t, ...(anexos.length ? { attachments: anexos } : {}) }] };
+    setAnexos([]); setInput(""); if (modo === "caso") runCaso(c); else run(c);
   }
 
   return (
@@ -121,6 +135,7 @@ export default function Chat({ profileId }: { profileId: string }) {
           {conv.messages.length === 0 && <p className="hint">{profile.titulo}: escreva uma pergunta ou um caso fictício/desidentificado.</p>}
           {conv.messages.map((m, i) => (
             <div key={i} className={`msg ${m.role}`}>{m.caso ? <CaseView r={m.caso} /> : (m.content || (busy ? "…" : ""))}
+              {((m as any).anexos?.length > 0 || (m.attachments?.length ?? 0) > 0) && <div className="hint">📎 {((m as any).anexos ?? m.attachments?.map((a: any) => a.name)).join(", ")}</div>}
               {m.log && m.log.length > 0 && <ActivityLog events={m.log} live={false} />}
               {!m.caso && m.sources && m.sources.length > 0 && m.content && (
                 <div className="sources">
@@ -147,7 +162,10 @@ export default function Chat({ profileId }: { profileId: string }) {
           )}
           <div ref={endRef} />
         </div>
+        {anexos.length > 0 && <div className="sources" aria-label="Anexos">{anexos.map((a, i) => <span key={i} className="src">{a.mime.startsWith("image/") ? <img src={dataUrl(a)} alt="" style={{ height: 28, verticalAlign: "middle", borderRadius: 4 }} /> : "PDF"} {a.name.slice(0, 24)} <button style={{ all: "unset", cursor: "pointer" }} aria-label="Remover anexo" onClick={() => setAnexos(anexos.filter((_, k) => k !== i))}>×</button></span>)}</div>}
+        {anexMsg && <span className="badge err" role="alert">{anexMsg}</span>}
         <div className="chat-input">
+          <label className="btn" style={{ cursor: "pointer" }} title="Anexar imagem ou PDF (desidentificado)">📎<input type="file" hidden multiple accept={ACCEPT} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
           <textarea value={input} rows={3} placeholder="Escreva aqui… (Enter envia, Shift+Enter nova linha)" disabled={busy}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />

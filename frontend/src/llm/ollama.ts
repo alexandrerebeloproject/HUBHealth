@@ -5,25 +5,37 @@ export function parseOllamaLine(line: string): string {
   try { return JSON.parse(line).message?.content ?? ""; } catch { return ""; }
 }
 
-export function ollamaProvider(url: string, model: string): LLMProvider {
+/** Mensagens para o Ollama: imagens em base64; PDF não é suportado. */
+export function ollamaMessages(system: string, history: Msg[]): any[] {
+  return [{ role: "system", content: system }, ...history.map((m) => {
+    const imgs = (m.attachments ?? []).filter((a) => a.mime.startsWith("image/"));
+    return imgs.length ? { role: m.role, content: m.content, images: imgs.map((a) => a.data) } : { role: m.role, content: m.content };
+  })];
+}
+export const hasPdf = (h: Msg[]) => h.some((m) => (m.attachments ?? []).some((a) => !a.mime.startsWith("image/")));
+export const hasImages = (h: Msg[]) => h.some((m) => (m.attachments ?? []).some((a) => a.mime.startsWith("image/")));
+
+export function ollamaProvider(url: string, model: string, visionModel?: string): LLMProvider {
   const base = url.replace(/\/$/, "");
   return {
     name: "ollama",
     async stream(system, history: Msg[], onToken, signal, opts) {
+      if (hasPdf(history)) throw new LLMError("O Ollama não lê PDF. Use o Gemini ou cole o texto / anexe uma imagem.", "other");
+      const useModel = hasImages(history) && visionModel ? visionModel : model;
       let r: Response;
       try {
         r = await fetch(`${base}/api/chat`, {
           method: "POST", signal,
           body: JSON.stringify({
-            model, stream: true, format: opts?.json ? "json" : undefined, options: { num_ctx: 8192 },
-            messages: [{ role: "system", content: system }, ...history],
+            model: useModel, stream: true, format: opts?.json ? "json" : undefined, options: { num_ctx: 8192 },
+            messages: ollamaMessages(system, history),
           }),
         });
       } catch (e: any) {
         if (e?.name === "AbortError") return;
         throw new LLMError("Ollama inacessível. Se pretende usar o Gemini: Definições → Fornecedor de IA = Google Gemini, escolha um modelo e guarde. Se pretende o Ollama: confirme que está a correr e que OLLAMA_ORIGINS permite este site.", "network");
       }
-      if (r.status === 404) throw new LLMError(`Modelo "${model}" não encontrado no Ollama (ollama pull ${model}).`, "other");
+      if (r.status === 404) throw new LLMError(`Modelo "${useModel}" não encontrado no Ollama (ollama pull ${useModel}).`, "other");
       if (!r.ok) throw new LLMError(`Erro do Ollama (${r.status}).`, "other");
       const reader = r.body!.getReader(); const dec = new TextDecoder(); let buf = ""; let stop: string | undefined;
       for (;;) {

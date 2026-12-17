@@ -110,3 +110,9 @@ a.src { color: var(--cyan); }
 .act-p { font-size: .72rem; padding: 1px 7px; border-radius: 999px; margin: 0 4px; border: 1px solid var(--border); }
 .act-p.gemini { color: #8ab4ff; border-color: #3b6fd8; } .act-p.ollama { color: #ffd37a; border-color: #b7791f; }
 .act-dots { color: var(--cyan); }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 8px 0; }
+.grid2 label, .card > label { display: grid; gap: 3px; font-size: .82rem; color: var(--muted); }
+.card textarea.search { width: 100%; font: inherit; }
+.card select.search, .card input.search { padding: 8px; }
+.card > label { margin: 8px 0; }
