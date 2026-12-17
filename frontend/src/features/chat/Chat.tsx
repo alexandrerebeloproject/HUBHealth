@@ -6,6 +6,7 @@ import { openCitation } from "../../rag/open";
 import { retrieveSources, Block } from "../../brain/retrieve";
 import { runCase } from "../../brain/orchestrator";
 import { makeLLM } from "../../brain/llm";
+import { usePasteFiles } from "../../lib/paste";
 import { ACCEPT, dataUrl, fileToAttachment, totalOk } from "../../lib/files";
 import { Attachment } from "../../llm/types";
 import CaseView from "./CaseView";
@@ -104,13 +105,14 @@ export default function Chat({ profileId }: { profileId: string }) {
     setLive([]); setBusy(false);
   }
 
-  async function addFiles(files: FileList | null) {
+  async function addFiles(files: FileList | File[] | null) {
     if (!files) return; setAnexMsg("");
     for (const f of Array.from(files)) {
       try { const a = await fileToAttachment(f); setAnexos((l) => (totalOk([...l, a]) ? [...l, a] : (setAnexMsg("Anexos demasiado grandes no total (máx. ≈18 MB)."), l))); }
       catch (e: any) { setAnexMsg(e.message); }
     }
   }
+  usePasteFiles((fs) => { addFiles(fs); }, !busy);
 
   function send() {
     const t = input.trim(); if (!t || busy) return;
@@ -166,7 +168,7 @@ export default function Chat({ profileId }: { profileId: string }) {
         {anexMsg && <span className="badge err" role="alert">{anexMsg}</span>}
         <div className="chat-input">
           <label className="btn" style={{ cursor: "pointer" }} title="Anexar imagem ou PDF (desidentificado)">📎<input type="file" hidden multiple accept={ACCEPT} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
-          <textarea value={input} rows={3} placeholder="Escreva aqui… (Enter envia, Shift+Enter nova linha)" disabled={busy}
+          <textarea value={input} rows={3} placeholder="Escreva aqui… (Enter envia, Shift+Enter nova linha) · Ctrl+V cola um print" disabled={busy}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
           {busy ? <button className="btn" onClick={() => abort.current?.abort()}>Parar</button> : <button className="btn" onClick={send}>Enviar</button>}

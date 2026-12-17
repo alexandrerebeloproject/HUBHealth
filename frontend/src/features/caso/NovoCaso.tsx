@@ -10,6 +10,7 @@ import { detectIdentifiers, redact } from "../../caso/deidentify";
 import { caseToMarkdown } from "../../caso/export";
 import { LABS, flagValue } from "../../caso/labs";
 import { Attachment, LLMError } from "../../llm/types";
+import { usePasteFiles } from "../../lib/paste";
 import { ACCEPT, dataUrl, fileToAttachment, totalOk } from "../../lib/files";
 import { Conversation, loadSettings, saveConversation } from "../../lib/store";
 import ActivityLog from "../chat/ActivityLog";
@@ -24,6 +25,7 @@ const download = (name: string, text: string) => { const a = document.createElem
 export default function NovoCaso() {
   const [f, setF] = useState<CasoForm>(loadRascunho());
   const [anexos, setAnexos] = useState<Attachment[]>([]); const [kinds, setKinds] = useState<string[]>([]);
+  const anexosRef = useRef<Attachment[]>([]); anexosRef.current = anexos;
   const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false); const [live, setLive] = useState<ActEvent[]>([]); const startRef = useRef(0);
   const [res, setRes] = useState<{ r: CaseResult; texto: string } | null>(null); const [factos, setFactos] = useState<string[]>([]); const [ignorar, setIgnorar] = useState(false);
 
@@ -34,17 +36,18 @@ export default function NovoCaso() {
   const achados = useMemo(() => detectIdentifiers(texto), [texto]);
   const vazio = formVazio(f);
 
-  const addFiles = async (files: FileList | null) => {
+  const addFiles = async (files: FileList | File[] | null) => {
     if (!files) return; setMsg("");
     for (const file of Array.from(files)) {
       try {
         const a = await fileToAttachment(file);
-        if (!totalOk([...anexos, a])) { setMsg("Anexos demasiado grandes no total (máx. ≈18 MB)."); break; }
+        if (!totalOk([...anexosRef.current, a])) { setMsg("Anexos demasiado grandes no total (máx. ≈18 MB)."); break; }
         setAnexos((l) => [...l, a]); setKinds((l) => [...l, /pdf/.test(a.mime) ? "Relatório / outro" : "ECG"]);
-        up({ leituras: [...f.leituras, { nome: a.name, texto: "", confirmada: false }] });
+        setF((x) => ({ ...x, leituras: [...x.leituras, { nome: a.name, texto: "", confirmada: false }] }));
       } catch (e: any) { setMsg(e.message); }
     }
   };
+  usePasteFiles((fs) => { addFiles(fs); }, !busy);
   const remover = (i: number) => { setAnexos(anexos.filter((_, k) => k !== i)); setKinds(kinds.filter((_, k) => k !== i)); up({ leituras: f.leituras.filter((_, k) => k !== i) }); };
   const setLeitura = (i: number, p: Partial<CasoForm["leituras"][0]>) => up({ leituras: f.leituras.map((l, k) => (k === i ? { ...l, ...p } : l)) });
 
@@ -112,7 +115,7 @@ export default function NovoCaso() {
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Exames (ECG, RX, TC, eco, relatórios)</h3>
         <input type="file" accept={ACCEPT} multiple onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-        <p className="hint">PNG, JPG, WEBP ou PDF. A leitura por IA é <strong>assistida</strong>: só entra na análise depois de a rever e confirmar. O Ollama só lê imagens (não PDF).</p>
+        <p className="hint"><strong>Ctrl+V</strong> cola um print copiado (não precisa de o gravar no PC); também pode arrastar ficheiros para aqui. PNG, JPG, WEBP ou PDF. A leitura por IA é <strong>assistida</strong>: só entra na análise depois de a rever e confirmar. O Ollama só lê imagens (não PDF).</p>
         {anexos.map((a, i) => (
           <div key={i} className="hit" style={{ alignItems: "flex-start", borderTop: "1px solid var(--border)", paddingTop: 8 }}>
             {a.mime.startsWith("image/") ? <img src={dataUrl(a)} alt={a.name} style={{ width: 120, borderRadius: 8 }} /> : <span className="badge">PDF</span>}
