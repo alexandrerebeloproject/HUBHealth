@@ -67,6 +67,41 @@ describe("SBV + DAE", () => {
   });
   it("compressões sem verificar segurança/resposta = erro de ordem", () => expect(run(init(sc("sbv-fv")), A("iniciar_cpr")).erros).toContain("ordem_sbv"));
 });
+describe("ERC 2025: pás ântero-posteriores", () => {
+  it("após 3 choques ineficazes: aviso e melhora da eficácia", () => {
+    let s = init({ ...SCENARIOS.find((x) => x.id === "sav-fv")!, cfg: { pChoque: 0, pRosc: 1 } }, 4);
+    const choca = (x: State) => run(x, A("analisar"), { a: "carregar", energia: 200 }, A("afastar"), { a: "choque" }, A("iniciar_cpr"), 120);
+    s = choca(choca(choca(run(s, A("pads"), A("iniciar_cpr"), 5)))); expect(s.shocks).toBe(3); expect(s.ev.some((e) => /ântero-posterior/.test(e.texto))).toBe(true);
+    s = run(s, A("pads_ap")); expect(s.cfg.pChoque).toBeGreaterThan(0.9); expect(s.apPads).toBe(true);
+  });
+  it("AP cedo é só informativo", () => { const s = run(init({ ...SCENARIOS.find((x) => x.id === "sav-fv")! }), A("pads"), A("pads_ap")); expect(s.cfg.pChoque).toBe(0.8); expect(s.erros).toEqual([]); });
+});
+describe("ERC 2025: fármacos e via aérea", () => {
+  it("cálcio/bicarbonato só com indicação específica; fluidos só em hipovolemia", () => {
+    let s = run(init({ ...SCENARIOS.find((x) => x.id === "sav-asy")! }), A("iv"), A("iniciar_cpr"), A("calcio"), A("bicarbonato"), A("fluidos"));
+    expect(s.erros).toEqual(expect.arrayContaining(["calcio_bic_rotina", "fluidos_sem_indicacao"]));
+    const m = run(init({ ...SCENARIOS.find((x) => x.id === "sav-pvt")! }), A("iv"), A("iniciar_cpr"), A("calcio")); expect(m.erros).toEqual([]); expect(m.causeTreated).toBe(true);
+    const h = run(init({ ...SCENARIOS.find((x) => x.id === "sav-pea")! }), A("iv"), A("fluidos")); expect(h.erros).toEqual([]); expect(h.causeTreated).toBe(true);
+  });
+  it("tubo sem capnografia é erro; com capnografia não", () => {
+    expect(run(init(SCENARIOS.find((x) => x.id === "sav-fv")!), A("tot")).erros).toContain("tot_sem_capno");
+    expect(run(init(SCENARIOS.find((x) => x.id === "sav-fv")!), A("capnografia"), A("tot")).erros).toEqual([]);
+  });
+  it("lidocaína: alternativa 100 mg após o 3.º choque; não mistura com amiodarona", () => {
+    let s = init({ ...SCENARIOS.find((x) => x.id === "sav-fv")!, cfg: { pChoque: 0, pRosc: 1 } }, 6);
+    const choca = (x: State) => run(x, A("analisar"), { a: "carregar", energia: 200 }, A("afastar"), { a: "choque" }, A("iniciar_cpr"), 120);
+    s = run(s, A("pads"), A("iv"), A("iniciar_cpr")); s = choca(choca(choca(s)));
+    s = run(s, A("lidocaina")); expect(s.lido).toBe(1); expect(s.erros).toEqual([]);
+    s = run(s, A("amiodarona")); expect(s.erros).not.toContain("amio_cedo");
+  });
+  it("primeiro choque <150 J gera aviso (não erro)", () => {
+    const s = run(init({ ...SCENARIOS.find((x) => x.id === "sav-fv")!, cfg: { pChoque: 1 } }), A("pads"), { a: "carregar", energia: 120 }, A("afastar"), { a: "choque" });
+    expect(s.erros).toEqual([]); expect(s.ev.some((e) => e.tipo === "aviso" && /150 J/.test(e.texto))).toBe(true);
+  });
+  it("pausa de 6–10 s: aviso; >10 s: erro", () => {
+    const a = run(init(SCENARIOS.find((x) => x.id === "sav-fv")!), A("iniciar_cpr"), 5, A("parar_cpr"), 7, A("iniciar_cpr")); expect(a.erros).toEqual([]); expect(a.ev.some((e) => e.tipo === "aviso" && /<5 s/.test(e.texto))).toBe(true);
+  });
+});
 describe("pós-ROSC e determinismo", () => {
   it("itens pós-ROSC só depois do ROSC", () => {
     let s = run(init(sc("sav-fv")), { a: "posrosc", item: "ecg12" }); expect(s.posRosc).toEqual([]);

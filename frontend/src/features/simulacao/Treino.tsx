@@ -8,7 +8,7 @@ import { fracaoTotal } from "../../sim/engine";
 import Monitor from "./Monitor";
 
 const mmss = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
-const POS: Record<string, string> = { ecg12: "ECG de 12 derivações", o2_94_98: "Titular O₂ (SpO₂ 94–98%)", pam65: "PAM ≥65 mmHg", glicemia: "Glicemia", temperatura: "Controlo de temperatura", causa_icp: "Tratar a causa / ICP se STEMI", uci: "Transferir para UCI" };
+const POS: Record<string, string> = { via_aerea: "Via aérea avançada (intubação se houver competências)", o2_94_98: "Titular O₂ (SpO₂ 94–98%) e normocapnia", pam: "PA sistólica >100 ou PAM >60–65 mmHg", ecg12: "ECG de 12 derivações", icp: "Angiografia coronária imediata se STEMI/suspeita de oclusão", febre: "Prevenir febre (temperatura ≤37,5 °C) se comatoso", uci: "Transferir para UCI (prognóstico multimodal ≥72 h)" };
 
 export default function Treino({ onMentor }: { onMentor: (texto: string) => void }) {
   const [s, setS] = useState<State | null>(null); const [vel, setVel] = useState(1); const [pausa, setPausa] = useState(false);
@@ -68,12 +68,12 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
           </div>
           <div className="tabs" style={{ padding: 0, flexWrap: "wrap", alignItems: "center" }}>
             <strong style={{ fontSize: ".85rem" }}>Desfibrilhador</strong>
-            <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" }} aria-label="Energia" value={energia} onChange={(e) => setEnergia(Number(e.target.value))}>{[70, 120, 150, 200, 300, 360].map((e) => <option key={e} value={e}>{e} J</option>)}</select>
+            <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" }} aria-label="Energia" value={energia} onChange={(e) => setEnergia(Number(e.target.value))}>{[70, 120, 130, 150, 200, 360].map((e) => <option key={e} value={e}>{e} J</option>)}</select>
             <label className="hint"><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> Sync</label>
-            <B a={{ a: "carregar", energia }}>Carregar</B><B a={{ a: "afastar" }}>«Afastem-se!»</B><B a={{ a: "choque", sync }} off={s.carga === null}>{`⚡ Choque${s.carga !== null ? ` (${s.carga} J)` : ""}`}</B>
+            <B a={{ a: "carregar", energia }}>Carregar</B><B a={{ a: "afastar" }}>«Afastem-se!»</B>{modo === "sav" && <B a={{ a: "pads_ap" }}>Pás ântero-posteriores</B>}<B a={{ a: "choque", sync }} off={s.carga === null}>{`⚡ Choque${s.carga !== null ? ` (${s.carga} J)` : ""}`}</B>
           </div>
           {modo === "sav" && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
-            <B a={{ a: "adrenalina" }}>Adrenalina 1 mg</B><B a={{ a: "amiodarona" }}>Amiodarona (300/150 mg)</B><B a={{ a: "ventilar" }}>Ventilar O₂ 100%</B><B a={{ a: "sga" }}>Via aérea supraglótica</B><B a={{ a: "tot" }}>Tubo endotraqueal</B><B a={{ a: "capnografia" }}>Capnografia</B></div>}
+            <B a={{ a: "adrenalina" }}>Adrenalina 1 mg</B><B a={{ a: "amiodarona" }}>Amiodarona (300/150 mg)</B><B a={{ a: "lidocaina" }}>Lidocaína (100+50 mg)</B><B a={{ a: "ventilar" }}>Ventilar O₂ 100%</B><B a={{ a: "sga" }}>Via aérea supraglótica</B><B a={{ a: "tot" }}>Tubo endotraqueal</B><B a={{ a: "capnografia" }}>Capnografia</B><B a={{ a: "fluidos" }}>Fluidos EV</B><B a={{ a: "calcio" }}>Cálcio EV</B><B a={{ a: "bicarbonato" }}>Bicarbonato</B></div>}
           {(modo === "brady") && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}><B a={{ a: "atropina" }}>Atropina 500 µg</B><B a={{ a: "pacing" }}>Pacing transcutâneo</B><B a={{ a: "inf_adrenalina" }}>Perfusão de adrenalina</B><B a={{ a: "capnografia" }}>Capnografia</B></div>}
           {modo === "sav" && <details><summary className="hint">Causas reversíveis (4H/4T): tratar</summary><div className="tabs" style={{ padding: 0, flexWrap: "wrap", marginTop: 8 }}>
             {(Object.keys(CAUSAS) as Cause[]).map((c) => <button key={c} className="btn" disabled={s.causasTratadas.includes(c)} title={CAUSAS[c].pista} onClick={() => go({ a: "causa", causa: c })}>{CAUSAS[c].nome}</button>)}</div></details>}

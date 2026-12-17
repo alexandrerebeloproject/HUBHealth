@@ -1,16 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ALGORITMOS } from "../../sim/algoritmos";
-import { GUIDELINE } from "../../sim/scenarios";
+import { loadVersao } from "../../sim/versao";
+import FontesSim from "./FontesSim";
 import { limparSessoes, listarSessoes } from "../../sim/sessoes";
 import Chat from "../chat/Chat";
 import Treino from "./Treino";
 
-const TABS = ["Treinar", "Algoritmos", "Desempenho", "Mentor"];
+const TABS = ["Treinar", "Algoritmos", "Desempenho", "Fontes", "Mentor"];
+const useVersao = () => { const [v, setV] = useState(loadVersao()); useEffect(() => { const h = () => setV(loadVersao()); window.addEventListener("scc-versao", h); return () => window.removeEventListener("scc-versao", h); }, []); return v; };
 
 function Algoritmos() {
+  const G = useVersao();
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      <div className="card"><strong>{GUIDELINE.nome}</strong><p className="hint">{GUIDELINE.nota}</p></div>
+      <div className="card"><strong>{G.nome}</strong><p className="hint">{G.nota}</p></div>
       {ALGORITMOS.map((a) => <details key={a.id} className="card"><summary><strong>{a.titulo}</strong></summary><ol>{a.passos.map((p, i) => <li key={i}>{p}</li>)}</ol>{a.notas?.map((n) => <p key={n} className="hint">{n}</p>)}</details>)}
     </div>
   );
@@ -30,15 +33,16 @@ function Desempenho() {
 }
 
 export default function Simulacao() {
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(0); const G = useVersao();
   return (
     <div>
       <div className="tabs" role="tablist" style={{ padding: 0, marginBottom: 12 }}>{TABS.map((t, i) => <button key={t} role="tab" aria-selected={tab === i} className={`tab ${tab === i ? "active" : ""}`} onClick={() => setTab(i)}>{t}</button>)}</div>
-      <p className="hint">Versão: {GUIDELINE.nome}. Exercício de formação com cenários fictícios; não substitui a formação certificada (INEM/ERC).</p>
-      {tab === 0 && <Treino onMentor={(t) => { setTab(3); setTimeout(() => window.dispatchEvent(new CustomEvent("scc-insert", { detail: t })), 400); }} />}
+      <p className="hint">Versão: {G.nome}. Exercício de formação com cenários fictícios; não substitui a formação certificada (INEM/ERC).</p>
+      {tab === 0 && <Treino onMentor={(t) => { setTab(4); setTimeout(() => window.dispatchEvent(new CustomEvent("scc-insert", { detail: t })), 400); }} />}
       {tab === 1 && <Algoritmos />}
       {tab === 2 && <Desempenho />}
-      {tab === 3 && <Chat key="sim-chat" profileId="simulacao" />}
+      {tab === 3 && <FontesSim />}
+      {tab === 4 && <Chat key="sim-chat" profileId="simulacao" />}
     </div>
   );
 }
