@@ -9,13 +9,13 @@ export function ollamaProvider(url: string, model: string): LLMProvider {
   const base = url.replace(/\/$/, "");
   return {
     name: "ollama",
-    async stream(system, history: Msg[], onToken, signal) {
+    async stream(system, history: Msg[], onToken, signal, opts) {
       let r: Response;
       try {
         r = await fetch(`${base}/api/chat`, {
           method: "POST", signal,
           body: JSON.stringify({
-            model, stream: true, options: { num_ctx: 8192 },
+            model, stream: true, format: opts?.json ? "json" : undefined, options: { num_ctx: 8192 },
             messages: [{ role: "system", content: system }, ...history],
           }),
         });

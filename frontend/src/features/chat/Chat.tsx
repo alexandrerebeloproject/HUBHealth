@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { PROFILES, ragBlock } from "../../brain/prompts";
 import { pickProvider } from "../../llm/router";
 import { LLMError } from "../../llm/types";
-import { searchLibrary } from "../../rag/search";
 import { openCitation } from "../../rag/open";
-import { searchAll } from "../../sources";
-import { bilingualQuery, generateQueries, Queries, fallbackQueries } from "../../brain/queries";
+import { retrieveSources, Block } from "../../brain/retrieve";
+import { runCase } from "../../brain/orchestrator";
+import { makeLLM } from "../../brain/llm";
+import CaseView from "./CaseView";
 import { Conversation, SourceRef, saveSettings, deleteConversation, listConversations, loadSettings, saveConversation } from "../../lib/store";
 
 const REASONS: Record<string, string> = {
@@ -32,6 +33,8 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [error, setError] = useState<{ text: string; canFallback: boolean } | null>(null);
   const [useExt, setUseExt] = useState(loadSettings().use_external);
   const [useLib, setUseLib] = useState(loadSettings().use_library);
+  const [modo, setModo] = useState<"rapida" | "caso">("rapida");
+  const [step, setStep] = useState("");
   const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
   const abort = useRef<AbortController | null>(null);
@@ -53,21 +56,8 @@ export default function Chat({ profileId }: { profileId: string }) {
     let sources: SourceRef[] = [];
     let system = profile.prompt;
     const q = [...c.messages].reverse().find((m) => m.role === "user" && !m.content.startsWith("Continua"))?.content ?? "";
-    const blocks: { n: number; title: string; year: number | null; page: number | null; type: string; text: string }[] = [];
-    let qs: Queries = fallbackQueries(q);
-    if ((s.use_library || s.use_external) && q) qs = await generateQueries(q, s);
-    if (s.use_library) {
-      try {
-        const hits = await searchLibrary(bilingualQuery(q, qs), 6);
-        hits.forEach((h) => { const n = blocks.length + 1; sources.push({ n, title: h.doc.title, year: h.doc.year, page: h.page, path: h.doc.path, doi: h.doc.doi, type: h.doc.type, origin: "local" }); blocks.push({ ...sources[n - 1], text: h.text }); });
-      } catch { /* sem biblioteca: segue sem fontes */ }
-    }
-    if (s.use_external) {
-      try {
-        const { items } = await searchAll(qs, s.sources as any, { ncbi: s.ncbi_key, s2: s.s2_key, youtube: s.youtube_key }, { limit: 5 });
-        items.slice(0, 6).forEach((it) => { const n = blocks.length + 1; sources.push({ n, title: it.title, year: it.year, page: null, path: "", doi: it.doi, type: it.evidence, url: it.url, origin: "externa" }); blocks.push({ ...sources[n - 1], text: it.abstract || it.title }); });
-      } catch { /* fontes externas indisponíveis */ }
-    }
+    const blocks: Block[] = [];
+    if ((s.use_library || s.use_external) && q) { const r = await retrieveSources(q, s); sources = r.sources; blocks.push(...r.blocks); }
     if (s.use_library || s.use_external) system += ragBlock(blocks);
     try {
       const stop = await primary.stream(system, c.messages, (t) => {
@@ -85,10 +75,29 @@ export default function Chat({ profileId }: { profileId: string }) {
     setBusy(false);
   }
 
+  async function runCaso(c: Conversation) {
+    setBusy(true); setError(null); setNotice(""); setStep("");
+    const s = loadSettings(); abort.current = new AbortController();
+    const base: Conversation = { ...c, messages: [...c.messages, { role: "assistant", content: "" }] };
+    setConv(base);
+    try {
+      const text = c.messages[c.messages.length - 1].content;
+      const r = await runCase(text, profile.prompt, {
+        llm: makeLLM(s, abort.current.signal), retrieve: (q) => retrieveSources(q, s), onStep: setStep,
+        onToken: undefined,
+      });
+      const final: Conversation = { ...c, updated: Date.now(), messages: [...c.messages, { role: "assistant", content: r.narrative, sources: r.sources, caso: r }] };
+      setConv(final); await saveConversation(final).then(refresh).catch(() => {});
+    } catch (e) {
+      setConv(c); setError({ text: e instanceof LLMError ? e.message : "Erro ao analisar o caso.", canFallback: false });
+    }
+    setStep(""); setBusy(false);
+  }
+
   function send() {
     const t = input.trim(); if (!t || busy) return;
     const c: Conversation = { ...conv, title: conv.messages.length ? conv.title : t.slice(0, 50), messages: [...conv.messages, { role: "user", content: t }] };
-    setInput(""); run(c);
+    setInput(""); if (modo === "caso") runCaso(c); else run(c);
   }
 
   return (
@@ -106,8 +115,8 @@ export default function Chat({ profileId }: { profileId: string }) {
         <div className="chat-msgs">
           {conv.messages.length === 0 && <p className="hint">{profile.titulo}: escreva uma pergunta ou um caso fictício/desidentificado.</p>}
           {conv.messages.map((m, i) => (
-            <div key={i} className={`msg ${m.role}`}>{m.content || (busy ? "…" : "")}
-              {m.sources && m.sources.length > 0 && m.content && (
+            <div key={i} className={`msg ${m.role}`}>{m.caso ? <CaseView r={m.caso} /> : (m.content || (busy ? "…" : ""))}
+              {!m.caso && m.sources && m.sources.length > 0 && m.content && (
                 <div className="sources">
                   {m.sources.map((s) => (
                     <button key={s.n} className="src" title={s.path} onClick={() => (s.url ? Promise.resolve(void window.open(s.url, "_blank")) : openCitation(s.path, s.page)).catch((e) => setError({ text: String(e.message ?? e), canFallback: false }))}>
@@ -131,13 +140,15 @@ export default function Chat({ profileId }: { profileId: string }) {
           )}
           <div ref={endRef} />
         </div>
+        {step && <div className="hint" role="status">⏳ {step}</div>}
         <div className="chat-input">
           <textarea value={input} rows={3} placeholder="Escreva aqui… (Enter envia, Shift+Enter nova linha)" disabled={busy}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
           {busy ? <button className="btn" onClick={() => abort.current?.abort()}>Parar</button> : <button className="btn" onClick={send}>Enviar</button>}
         </div>
-        <div style={{ display: "flex", gap: 16 }}>
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <label className="hint">Modo: <select value={modo} onChange={(e) => setModo(e.target.value as "rapida" | "caso")}><option value="rapida">Conversa rápida</option><option value="caso">Caso completo (multidisciplinar)</option></select></label>
           {used && <span className="hint">Fornecedor: {used}</span>}
           <label className="hint"><input type="checkbox" checked={useLib} onChange={(e) => { setUseLib(e.target.checked); saveSettings({ ...loadSettings(), use_library: e.target.checked }); }} /> Usar biblioteca local</label>
           <label className="hint"><input type="checkbox" checked={useExt} onChange={(e) => { setUseExt(e.target.checked); saveSettings({ ...loadSettings(), use_external: e.target.checked }); }} /> Pesquisar fontes externas (PubMed…)</label>
