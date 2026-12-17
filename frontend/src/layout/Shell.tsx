@@ -29,21 +29,17 @@ export default function Shell() {
     <>
       <EcgBackground />
       <div className="shell">
-        <nav className="sidebar" aria-label="Navegação principal">
-          <div className="brand">Segundo Cérebro Clínico</div>
-          <button className={`nav-btn ${section === "home" ? "active" : ""}`} onClick={() => go("home")}>Início</button>
-          {MAIN_TABS.map((t) => (
-            <button key={t.id} className={`nav-btn ${section === t.id ? "active" : ""}`} onClick={() => go(t.id)}>{t.label}<span className="nav-desc">{t.desc}</span></button>
-          ))}
-          <div className="nav-sep" />
-          {CROSS_TABS.map((t) => (
-            <button key={t.id} className={`nav-btn ${section === t.id ? "active" : ""}`} onClick={() => go(t.id)}>{t.label}</button>
-          ))}
-        </nav>
         <div className="main">
-          <header className="topbar">
-            <h1>{section === "home" ? "Início" : TITLES[section]}</h1>
-          </header>
+          {section !== "home" && (
+            <header className="topbar">
+              <button className="brand-btn" onClick={() => go("home")} aria-label="Início">⬡ HUBHEALTH</button>
+              <nav className="hexnav" aria-label="Áreas">
+                {[...MAIN_TABS, ...CROSS_TABS].map((t) => (
+                  <button key={t.id} className={`hexchip ${section === t.id ? "active" : ""}`} onClick={() => go(t.id)} aria-current={section === t.id ? "page" : undefined}><span>{t.label}</span></button>
+                ))}
+              </nav>
+            </header>
+          )}
           {(section === "cardio" || section === "geral") && (
             <div className="tabs" role="tablist">
               {(section === "cardio" ? CARDIO_SUBTABS : GERAL_SUBTABS).map((s, i) => (
@@ -51,7 +47,7 @@ export default function Shell() {
               ))}
             </div>
           )}
-          <main className="content">
+          <main className={`content ${section === "home" ? "home-content" : ""}`}>
             {section === "home" && <Home onGo={go} />}
             {section === "definicoes" && <Definicoes />}
             {section === "geral" && sub === 0 && <Chat key="geral" profileId="geral" />}
