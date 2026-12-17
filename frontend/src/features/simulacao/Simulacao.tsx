@@ -57,9 +57,9 @@ export default function Simulacao() {
       <p className="hint">Versão: {G.nome}. Exercício de formação com cenários fictícios; não substitui a formação certificada (INEM/ERC).</p>
       {tab === 0 && <Treino onMentor={(t) => { setTab(4); setTimeout(() => window.dispatchEvent(new CustomEvent("scc-insert", { detail: t })), 400); }} />}
       {tab === 1 && <Algoritmos />}
-      {tab === 2 && <Desempenho />}
-      {tab === 3 && <FontesSim />}
-      {tab === 5 && <QuizOrganizador />}
+      {tab === 2 && <div className="sim-stage"><Desempenho /></div>}
+      {tab === 3 && <div className="sim-stage"><FontesSim /></div>}
+      {tab === 5 && <div className="sim-stage"><QuizOrganizador /></div>}
       {tab === 4 && <Chat key="sim-chat" profileId="simulacao" />}
     </div>
   );
