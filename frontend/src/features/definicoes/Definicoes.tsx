@@ -1,26 +1,23 @@
 import { useEffect, useState } from "react";
-import { api, Settings } from "../../api/client";
+import { Settings, loadSettings, saveSettings, fsSupported, pickLibrary, libraryStatus, regrantLibrary, countFiles, testOllama } from "../../api/client";
 
 export default function Definicoes() {
-  const [s, setS] = useState<Settings | null>(null);
+  const [s, setS] = useState<Settings>(loadSettings());
   const [msg, setMsg] = useState("");
-  const [paths, setPaths] = useState<{ library_exists: boolean; data_exists: boolean } | null>(null);
+  const [lib, setLib] = useState<{ name: string; granted: boolean } | null>(null);
+  const [nfiles, setNfiles] = useState<number | null>(null);
 
-  useEffect(() => {
-    api.getSettings().then(setS).catch(() => setMsg("Não foi possível contactar o backend."));
-    api.checkPaths().then(setPaths).catch(() => {});
-  }, []);
-
-  if (!s) return <div className="card">{msg || "A carregar…"}</div>;
+  const refreshLib = async () => {
+    const st = await libraryStatus(); setLib(st);
+    setNfiles(st?.granted ? await countFiles() : null);
+  };
+  useEffect(() => { refreshLib().catch(() => {}); }, []);
 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS({ ...s, [k]: v });
-  const save = async () => {
-    try { setS(await api.putSettings(s)); setPaths(await api.checkPaths()); setMsg("Definições guardadas localmente."); }
-    catch { setMsg("Erro ao guardar."); }
-  };
+  const save = () => { saveSettings(s); setMsg("Definições guardadas neste browser."); };
   const text = (k: keyof Settings, label: string, type = "text") => (
     <label>{label}
-      <input type={type} value={String(s[k] ?? "")} onChange={(e) => set(k, e.target.value as never)} autoComplete="off" />
+      <input type={type} value={s[k]} onChange={(e) => set(k, e.target.value as never)} autoComplete="off" />
     </label>
   );
 
@@ -29,22 +26,35 @@ export default function Definicoes() {
       <div className="form">
         <label>Fornecedor de IA
           <select value={s.provider} onChange={(e) => set("provider", e.target.value as Settings["provider"])}>
-            <option value="auto">Automático (privacidade decide)</option>
+            <option value="auto">Automático</option>
             <option value="gemini">Google Gemini (nuvem)</option>
-            <option value="ollama">Ollama (só local)</option>
+            <option value="ollama">Ollama (local)</option>
           </select>
         </label>
-        {text("gemini_api_key", "Chave API Gemini (Google AI Studio) — guardada só neste computador", "password")}
-        {s.has_gemini_key && <span className="badge ok">Chave configurada</span>}
+        {text("gemini_api_key", "Chave API Gemini (Google AI Studio) — fica só neste browser", "password")}
         {text("gemini_model", "Modelo Gemini (escolhido da lista na Fase 2)")}
         {text("ollama_url", "URL do Ollama")}
+        <button className="btn" onClick={async () => {
+          try { const m = await testOllama(s.ollama_url); setMsg(`Ollama OK. Modelos: ${m.join(", ") || "nenhum"}`); }
+          catch { setMsg("Ollama inacessível. Confirme que está a correr e que OLLAMA_ORIGINS permite este site."); }
+        }}>Testar Ollama</button>
         {text("ollama_model", "Modelo Ollama (texto)")}
         {text("ollama_vision_model", "Modelo Ollama (visão)")}
         {text("ollama_embed_model", "Modelo de embeddings")}
-        {text("library_path", "Pasta de artigos (só leitura)")}
-        {paths && <span className={`badge ${paths.library_exists ? "ok" : "warn"}`}>{paths.library_exists ? "Pasta encontrada" : "Pasta não encontrada"}</span>}
-        {text("data_path", "Pasta de dados da app")}
-        {text("export_path", "Pasta de exportações")}
+
+        <div className="nav-sep" />
+        <strong>Pasta de artigos (só leitura)</strong>
+        {!fsSupported() && <span className="badge err">Este browser não suporta acesso a pastas. Use o Chrome ou o Edge.</span>}
+        {lib && <span className={`badge ${lib.granted ? "ok" : "warn"}`}>
+          {lib.name} {lib.granted ? `— ${nfiles ?? "…"} documentos (pdf/docx/txt/md)` : "— permissão por renovar"}</span>}
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn" disabled={!fsSupported()} onClick={async () => { try { await pickLibrary(); await refreshLib(); } catch { /* cancelado */ } }}>
+            Escolher pasta…</button>
+          {lib && !lib.granted && <button className="btn" onClick={async () => { await regrantLibrary(); await refreshLib(); }}>Renovar permissão</button>}
+        </div>
+        <span className="hint">A app nunca altera nem apaga ficheiros. Escolha, por exemplo, «Biblioteca Clínica».</span>
+
+        <div className="nav-sep" />
         <button className="btn" onClick={save}>Guardar</button>
         {msg && <span className="hint" role="status">{msg}</span>}
       </div>
