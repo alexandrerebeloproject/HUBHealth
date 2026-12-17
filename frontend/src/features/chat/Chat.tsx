@@ -114,12 +114,25 @@ export default function Chat({ profileId }: { profileId: string }) {
     }
   }
   usePasteFiles((fs) => { addFiles(fs); }, !busy);
+  const [auto, setAuto] = useState("");
+  useEffect(() => {
+    const a = (e: Event) => { addFiles((e as CustomEvent<File[]>).detail); };
+    const b = (e: Event) => setAuto((e as CustomEvent<string>).detail);
+    window.addEventListener("scc-attach", a); window.addEventListener("scc-analisar", b);
+    return () => { window.removeEventListener("scc-attach", a); window.removeEventListener("scc-analisar", b); };
+  }, []);
+  useEffect(() => {
+    if (!auto) return; const t = auto; setAuto("");
+    if (busy) return;
+    if (!anexos.length) { setAnexMsg("Anexe primeiro um ficheiro (📎, Ctrl+V ou arrastar) e volte a carregar em «Analisar»."); return; }
+    send(t);
+  }, [auto]);
 
-  function send() {
-    const t = input.trim(); if (!t || busy) return;
+  function send(texto?: string) {
+    const t = (texto ?? input).trim(); if (!t || busy) return;
     if (anexos.length && loadSettings().provider !== "ollama" && !window.confirm("Os anexos vão ser enviados à IA (Gemini, na nuvem). Confirma que NÃO contêm nome, nº de utente, data de nascimento ou outros dados identificáveis?")) return;
     const c: Conversation = { ...conv, title: conv.messages.length ? conv.title : t.slice(0, 50), messages: [...conv.messages, { role: "user", content: t, ...(anexos.length ? { attachments: anexos } : {}) }] };
-    setAnexos([]); setInput(""); if (modo === "caso") runCaso(c); else run(c);
+    setAnexos([]); if (!texto) setInput(""); if (modo === "caso" && !texto) runCaso(c); else run(c);
   }
 
   return (
@@ -172,7 +185,7 @@ export default function Chat({ profileId }: { profileId: string }) {
           <textarea value={input} rows={3} placeholder="Escreva aqui… (Enter envia, Shift+Enter nova linha) · Ctrl+V cola um print" disabled={busy}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-          {busy ? <button className="btn" onClick={() => abort.current?.abort()}>Parar</button> : <button className="btn" onClick={send}>Enviar</button>}
+          {busy ? <button className="btn" onClick={() => abort.current?.abort()}>Parar</button> : <button className="btn" onClick={() => send()}>Enviar</button>}
         </div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
           <label className="hint">Modo: <select value={modo} onChange={(e) => setModo(e.target.value as "rapida" | "caso")}><option value="rapida">Conversa rápida</option><option value="caso">Caso completo (multidisciplinar)</option></select></label>
