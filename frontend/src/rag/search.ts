@@ -6,7 +6,10 @@ export const invalidateIndex = () => { cache = null; };
 
 async function ensure() {
   if (cache) return cache;
-  const [docs, chunks] = await Promise.all([allDocs(), allChunks()]);
+  const [allD, allC] = await Promise.all([allDocs(), allChunks()]);
+  const docs = allD.filter((d) => d.enabled !== false);
+  const on = new Set(docs.map((d) => d.id!));
+  const chunks = allC.filter((c) => on.has(c.docId));
   const dm = new Map(docs.map((d) => [d.id!, d]));
   const ix = buildIndex(chunks.map((c) => ({ id: c.id!, text: c.text, boost: dm.get(c.docId)?.title })));
   cache = { ix, chunks: new Map(chunks.map((c) => [c.id!, c])), docs: dm };
