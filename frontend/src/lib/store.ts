@@ -85,3 +85,30 @@ export async function countFiles(): Promise<number> {
   if (h) await walk(h);
   return n;
 }
+
+// ---- Conversas (IndexedDB) ----
+export interface Conversation { id: string; profile: string; title: string; updated: number; messages: { role: "user" | "assistant"; content: string }[] }
+
+async function convDb(): Promise<IDBDatabase> {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("scc-conv", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("c", { keyPath: "id" });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+export async function saveConversation(c: Conversation) {
+  const d = await convDb();
+  return new Promise<void>((res, rej) => { const t = d.transaction("c", "readwrite"); t.objectStore("c").put(c); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
+}
+export async function listConversations(profile: string): Promise<Conversation[]> {
+  const d = await convDb();
+  return new Promise((res, rej) => {
+    const q = d.transaction("c").objectStore("c").getAll();
+    q.onsuccess = () => res((q.result as Conversation[]).filter((c) => c.profile === profile).sort((a, b) => b.updated - a.updated));
+    q.onerror = () => rej(q.error);
+  });
+}
+export async function deleteConversation(id: string) {
+  const d = await convDb();
+  return new Promise<void>((res, rej) => { const t = d.transaction("c", "readwrite"); t.objectStore("c").delete(id); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
+}

@@ -1,8 +1,10 @@
+import { listGeminiModels } from "../../llm/gemini";
 import { useEffect, useState } from "react";
 import { Settings, loadSettings, saveSettings, fsSupported, pickLibrary, libraryStatus, regrantLibrary, countFiles, testOllama } from "../../api/client";
 
 export default function Definicoes() {
   const [s, setS] = useState<Settings>(loadSettings());
+  const [models, setModels] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
   const [lib, setLib] = useState<{ name: string; granted: boolean } | null>(null);
   const [nfiles, setNfiles] = useState<number | null>(null);
@@ -32,7 +34,14 @@ export default function Definicoes() {
           </select>
         </label>
         {text("gemini_api_key", "Chave API Gemini (Google AI Studio) — fica só neste browser", "password")}
-        {text("gemini_model", "Modelo Gemini (escolhido da lista na Fase 2)")}
+        <button className="btn" onClick={async () => {
+          try { const m = await listGeminiModels(s.gemini_api_key); setModels(m); setMsg(`${m.length} modelos disponíveis.`); }
+          catch (e: any) { setMsg(e.message); }
+        }}>Carregar modelos Gemini</button>
+        {models.length > 0
+          ? <label>Modelo Gemini<select value={s.gemini_model} onChange={(e) => set("gemini_model", e.target.value)}>
+              <option value="">— escolher —</option>{models.map((m) => <option key={m}>{m}</option>)}</select></label>
+          : text("gemini_model", "Modelo Gemini (ou carregue a lista acima)")}
         {text("ollama_url", "URL do Ollama")}
         <button className="btn" onClick={async () => {
           try { const m = await testOllama(s.ollama_url); setMsg(`Ollama OK. Modelos: ${m.join(", ") || "nenhum"}`); }

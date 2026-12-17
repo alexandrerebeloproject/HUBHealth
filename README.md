@@ -5,7 +5,7 @@ App local (FastAPI + React/Vite/TypeScript) de apoio ao raciocínio clínico. Pl
 > Apoio ao raciocínio clínico; não substitui julgamento profissional nem protocolos da instituição.
 
 ## Estado
-Fase 1 concluída (versão 100% frontend, publicada no GitHub Pages): tema, navegação (4 abas + subabas de Cardiologia) e Definições.
+Fases 1 e 2 concluídas: tema, navegação, Definições, ligação ao Gemini e Ollama, e chat com streaming em cada aba (conversas guardadas no browser).
 
 ## Usar
 Abrir **https://alexandrerebeloproject.github.io/HUBHealth/** no **Chrome** (ou Edge). Para ter um ícone: menu ⋮ → *Transmitir, guardar e partilhar* → *Instalar página como aplicação*.
