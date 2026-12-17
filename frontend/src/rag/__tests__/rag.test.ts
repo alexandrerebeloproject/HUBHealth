@@ -50,3 +50,11 @@ describe("pesquisa bilingue", () => {
     expect(search(ix, bilingualQuery("anticoagulação na fibrilhação auricular", { pubmed: "", general: "anticoagulation atrial fibrillation" }))[0].id).toBe(1);
   });
 });
+
+import { filterDocs } from "../../features/fontes/Documentos";
+describe("filtro de documentos", () => {
+  const mk = (title: string, type: string, specs: string[]) => ({ id: 1, path: "p/" + title, title, type, specialties: specs, year: null, doi: null, size: 1, mtime: 1, status: "ok", chunks: 1, pages: 1 }) as any;
+  const docs = [mk("Fibrilhação auricular", "guideline", ["Arritmologia"]), mk("Diálise peritoneal", "livro", ["Diálise"])];
+  it("por texto sem acentos", () => expect(filterDocs(docs, "fibrilhacao", "", "").length).toBe(1));
+  it("por tipo e especialidade", () => { expect(filterDocs(docs, "", "livro", "").length).toBe(1); expect(filterDocs(docs, "", "", "Diálise").length).toBe(1); expect(filterDocs(docs, "", "livro", "Arritmologia").length).toBe(0); });
+});

@@ -3,6 +3,7 @@ import { Meta } from "./classify";
 export interface DocRec extends Meta {
   id?: number; path: string; size: number; mtime: number; title: string;
   status: "ok" | "sem_texto" | "erro"; error?: string; chunks: number; pages: number | null;
+  enabled?: boolean; customTitle?: boolean;
 }
 export interface ChunkRec { id?: number; docId: number; page: number | null; text: string }
 
@@ -27,7 +28,12 @@ export async function putDoc(doc: DocRec, chunks: { page: number | null; text: s
   const d = await open();
   // remove versão anterior
   const old = await req(d.transaction("docs").objectStore("docs").index("path").get(doc.path)) as DocRec | undefined;
-  if (old?.id) await removeDoc(old.id);
+  if (old?.id) {
+    await removeDoc(old.id);
+    // preserva as escolhas do utilizador ao reindexar
+    if (old.enabled === false) doc.enabled = false;
+    if (old.customTitle) { doc.title = old.title; doc.customTitle = true; }
+  }
   const t = d.transaction(["docs", "chunks"], "readwrite");
   const id = await req(t.objectStore("docs").add(doc)) as number;
   for (const c of chunks) t.objectStore("chunks").add({ docId: id, page: c.page, text: c.text });
@@ -45,4 +51,10 @@ export async function removeDoc(id: number): Promise<void> {
 export async function clearAll(): Promise<void> {
   const d = await open(); const t = d.transaction(["docs", "chunks"], "readwrite");
   t.objectStore("docs").clear(); t.objectStore("chunks").clear(); await done(t);
+}
+
+export async function updateDocs(ids: number[], patch: Partial<DocRec>): Promise<void> {
+  const d = await open(); const t = d.transaction("docs", "readwrite"); const s = t.objectStore("docs");
+  for (const id of ids) { const cur = await req(s.get(id)) as DocRec | undefined; if (cur) s.put({ ...cur, ...patch }); }
+  await done(t);
 }

@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { bilingualQuery, generateQueries } from "../../brain/queries";
 import { loadSettings } from "../../lib/store";
 import Externas from "./Externas";
+import Documentos from "./Documentos";
 import { fsSupported, libraryStatus, regrantLibrary } from "../../lib/store";
 import { clearAll, DocRec } from "../../rag/db";
 import { reindex, Progress } from "../../rag/ingest";
 import { openCitation } from "../../rag/open";
 import { Hit, invalidateIndex, libraryStats, searchLibrary } from "../../rag/search";
 
-export default function Fontes() {
+function Biblioteca() {
   const [docs, setDocs] = useState<DocRec[]>([]);
   const [chunks, setChunks] = useState(0);
   const [prog, setProg] = useState<Progress | null>(null);
@@ -78,7 +79,22 @@ export default function Fontes() {
           </div>
         ))}
       </div>
-      <Externas />
+    </div>
+  );
+}
+
+const TABS = ["Indexação e pesquisa", "Documentos (escolher fontes)", "Fontes externas"];
+
+export default function Fontes() {
+  const [tab, setTab] = useState(0);
+  return (
+    <div>
+      <div className="tabs" role="tablist" style={{ padding: 0, marginBottom: 12 }}>
+        {TABS.map((n, i) => <button key={n} role="tab" aria-selected={tab === i} className={`tab ${tab === i ? "active" : ""}`} onClick={() => setTab(i)}>{n}</button>)}
+      </div>
+      {tab === 0 && <Biblioteca />}
+      {tab === 1 && <Documentos />}
+      {tab === 2 && <Externas />}
     </div>
   );
 }
