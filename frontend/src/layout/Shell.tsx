@@ -1,10 +1,14 @@
 import { useState } from "react";
 import EcgBackground from "../theme/EcgBackground";
-import { CARDIO_SUBTABS, CROSS_TABS, MAIN_TABS, SectionId } from "./nav";
+import { GERAL_SUBTABS, CARDIO_SUBTABS, CROSS_TABS, MAIN_TABS, SectionId } from "./nav";
 import Home from "../features/home/Home";
 import Definicoes from "../features/definicoes/Definicoes";
 import Chat from "../features/chat/Chat";
 import Fontes from "../features/fontes/Fontes";
+import NovoCaso from "../features/caso/NovoCaso";
+import Calculadoras from "../features/caso/Calculadora";
+import Seguranca from "../features/caso/Seguranca";
+import Casos from "../features/caso/Casos";
 import Placeholder from "../features/placeholder/Placeholder";
 
 const TITLES: Record<string, string> = Object.fromEntries([
@@ -37,9 +41,9 @@ export default function Shell() {
           <header className="topbar">
             <h1>{section === "home" ? "Início" : TITLES[section]}</h1>
           </header>
-          {section === "cardio" && (
+          {(section === "cardio" || section === "geral") && (
             <div className="tabs" role="tablist">
-              {CARDIO_SUBTABS.map((s, i) => (
+              {(section === "cardio" ? CARDIO_SUBTABS : GERAL_SUBTABS).map((s, i) => (
                 <button key={s} role="tab" aria-selected={sub === i} className={`tab ${sub === i ? "active" : ""}`} onClick={() => setSub(i)}>{s}</button>
               ))}
             </div>
@@ -47,10 +51,15 @@ export default function Shell() {
           <main className="content">
             {section === "home" && <Home onGo={go} />}
             {section === "definicoes" && <Definicoes />}
-            {["geral", "dialise", "simulacao"].includes(section) && <Chat key={section} profileId={section} />}
+            {section === "geral" && sub === 0 && <Chat key="geral" profileId="geral" />}
+            {section === "geral" && sub === 1 && <NovoCaso />}
+            {section === "geral" && sub === 2 && <Calculadoras />}
+            {section === "geral" && sub === 3 && <Seguranca />}
+            {["dialise", "simulacao"].includes(section) && <Chat key={section} profileId={section} />}
             {section === "cardio" && <Chat key={`cardio-${sub}`} profileId={`cardio-${sub}`} />}
             {section === "fontes" && <Fontes />}
-            {["casos", "memoria"].includes(section) && <Placeholder title={TITLES[section]} />}
+            {section === "casos" && <Casos />}
+            {section === "memoria" && <Placeholder title={TITLES[section]} />}
           </main>
           <footer className="disclaimer">
             Apoio ao raciocínio clínico; não substitui julgamento profissional nem protocolos da instituição.

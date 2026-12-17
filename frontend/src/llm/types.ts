@@ -1,5 +1,6 @@
 export type Role = "user" | "assistant";
-export interface Msg { role: Role; content: string }
+export interface Attachment { name: string; mime: string; data: string /* base64 */ }
+export interface Msg { role: Role; content: string; attachments?: Attachment[] }
 
 export class LLMError extends Error {
   constructor(message: string, public kind: "key" | "rate" | "network" | "other" = "other") { super(message); }

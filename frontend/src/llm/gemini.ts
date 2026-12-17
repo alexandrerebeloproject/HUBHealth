@@ -28,6 +28,13 @@ export function parseGeminiChunk(json: string): string {
   } catch { return ""; }
 }
 
+/** Converte uma mensagem em "parts" do Gemini (texto + anexos inline: imagens e PDF). */
+export function geminiParts(m: Msg): any[] {
+  const parts: any[] = [{ text: m.content }];
+  for (const a of m.attachments ?? []) parts.push({ inlineData: { mimeType: a.mime, data: a.data } });
+  return parts;
+}
+
 /** Interpreta um evento SSE completo: texto, erro a meio do stream e motivo de paragem. */
 export function parseGeminiEvent(json: string): { text: string; error?: string; finish?: string } {
   try {
@@ -54,7 +61,7 @@ export function geminiProvider(key: string, model: string): LLMProvider {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
             generationConfig: opts?.json ? { responseMimeType: "application/json" } : undefined,
-            contents: history.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
+            contents: history.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: geminiParts(m) })),
           }),
         });
       } catch (e: any) {

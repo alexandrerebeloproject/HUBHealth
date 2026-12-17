@@ -101,7 +101,7 @@ export async function countFiles(): Promise<number> {
 }
 
 // ---- Conversas (IndexedDB) ----
-export interface Conversation { id: string; profile: string; title: string; updated: number; messages: { role: "user" | "assistant"; content: string; sources?: SourceRef[]; caso?: any; log?: any[] }[] }
+export interface Conversation { id: string; profile: string; title: string; updated: number; messages: { role: "user" | "assistant"; content: string; sources?: SourceRef[]; caso?: any; log?: any[]; attachments?: any[]; anexos?: string[] }[] }
 export interface SourceRef { n: number; title: string; year: number | null; page: number | null; path: string; doi: string | null; type: string; url?: string; origin?: "local" | "externa" }
 
 async function convDb(): Promise<IDBDatabase> {
@@ -111,7 +111,9 @@ async function convDb(): Promise<IDBDatabase> {
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
 }
-export async function saveConversation(c: Conversation) {
+export async function saveConversation(c0: Conversation) {
+  // os anexos (base64) não são guardados: só os nomes
+  const c: Conversation = { ...c0, messages: c0.messages.map(({ attachments, ...m }) => (attachments?.length ? { ...m, anexos: attachments.map((a: any) => a.name) } : m)) };
   const d = await convDb();
   return new Promise<void>((res, rej) => { const t = d.transaction("c", "readwrite"); t.objectStore("c").put(c); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
 }
@@ -126,4 +128,9 @@ export async function listConversations(profile: string): Promise<Conversation[]
 export async function deleteConversation(id: string) {
   const d = await convDb();
   return new Promise<void>((res, rej) => { const t = d.transaction("c", "readwrite"); t.objectStore("c").delete(id); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
+}
+
+export async function listAllConversations(): Promise<Conversation[]> {
+  const d = await convDb();
+  return new Promise((res, rej) => { const q = d.transaction("c").objectStore("c").getAll(); q.onsuccess = () => res((q.result as Conversation[]).sort((a, b) => b.updated - a.updated)); q.onerror = () => rej(q.error); });
 }

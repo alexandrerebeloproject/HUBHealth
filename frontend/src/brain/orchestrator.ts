@@ -58,11 +58,15 @@ export const sourcesBlock = (blocks: Block[]) => blocks.length
   ? "FONTES RECUPERADAS (únicas citáveis):\n" + blocks.map((s) => `[F${s.n}] ${s.title}${s.year ? ` (${s.year})` : ""}${s.page ? `, p.${s.page}` : ""} — ${s.type}\n"""${s.text.slice(0, 1800)}"""`).join("\n\n")
   : "Não foram recuperadas fontes: todas as conclusões são 'sem suporte nas fontes (conhecimento geral)'.";
 
-export async function runCase(caseText: string, profilePrompt: string, d: Deps): Promise<CaseResult> {
+export async function runCase(caseText: string, profilePrompt: string, d: Deps, factsOverride?: CaseResult["facts"]): Promise<CaseResult> {
   const reexec: string[] = [];
-  d.onStep?.("1/5 A extrair factos do caso…");
-  const fj: any = (await jsonCall(d.llm, factsPrompt, caseText)) ?? {};
-  const facts: CaseResult["facts"] = { factos: Array.isArray(fj.factos) ? fj.factos.map(String) : [], dados_em_falta: Array.isArray(fj.dados_em_falta) ? fj.dados_em_falta.map(String) : [] };
+  let facts: CaseResult["facts"];
+  if (factsOverride) { d.onStep?.("1/5 A usar os factos corrigidos pelo utilizador…"); facts = factsOverride; }
+  else {
+    d.onStep?.("1/5 A extrair factos do caso…");
+    const fj: any = (await jsonCall(d.llm, factsPrompt, caseText)) ?? {};
+    facts = { factos: Array.isArray(fj.factos) ? fj.factos.map(String) : [], dados_em_falta: Array.isArray(fj.dados_em_falta) ? fj.dados_em_falta.map(String) : [] };
+  }
 
   d.onStep?.("2/5 A procurar fontes (biblioteca local e externas)…");
   const { sources, blocks } = await d.retrieve(`${caseText}\n${facts.factos.slice(0, 8).join("; ")}`);
