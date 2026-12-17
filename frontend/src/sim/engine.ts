@@ -10,7 +10,7 @@ export interface State {
   cpr: boolean; cprFirst: number | null; cicloInicio: number | null; pausaDesde: number | null; pausas: number[];
   arrestT: number; cprT: number; noFlow: number; c0: { cpr: number; arrest: number };
   analisando: boolean; afastado: boolean; carga: number | null; airway: "nenhuma" | "mascara" | "SGA" | "TOT"; o2: boolean; capno: boolean; iv: boolean;
-  shocks: number; primeiroChoque: number | null; adr: number; adrUltima: number | null; primeiraAdr: number | null; amio: number; atro: number; pacing: boolean; infAdr: boolean;
+  shocks: number; primeiroChoque: number | null; adr: number; adrUltima: number | null; primeiraAdr: number | null; amio: number; atro: number; pacing: boolean; infAdr: boolean; apPads: boolean;
   causasTratadas: Cause[]; posRosc: string[]; fim: null | "ROSC" | "estavel" | "morte"; fimT: number | null; ev: Ev[]; erros: string[];
 }
 
@@ -25,7 +25,7 @@ export function init(sc: Scenario, seed = 1): State {
     bls: { seguranca: null, estimular: null, via: null, resp: null, ligar112: null, pedirDae: null }, aedOn: false, monitor: false, pads: false, ajuda: null,
     cpr: false, cprFirst: null, cicloInicio: null, pausaDesde: null, pausas: [], arrestT: 0, cprT: 0, noFlow: 0, c0: { cpr: 0, arrest: 0 },
     analisando: false, afastado: false, carga: null, airway: "nenhuma", o2: false, capno: false, iv: false,
-    shocks: 0, primeiroChoque: null, adr: 0, adrUltima: null, primeiraAdr: null, amio: 0, atro: 0, pacing: false, infAdr: false,
+    shocks: 0, primeiroChoque: null, adr: 0, adrUltima: null, primeiraAdr: null, amio: 0, atro: 0, pacing: false, infAdr: false, apPads: false,
     causasTratadas: [], posRosc: [], fim: null, fimT: null, ev: [{ t: 0, tipo: "info", texto: sc.resumo }], erros: [] };
 }
 
@@ -51,10 +51,10 @@ export const fracaoCiclo = (s: State) => (s.arrestT - s.c0.arrest > 0 ? (s.cprT 
 export const fracaoTotal = (s: State) => (s.arrestT > 0 ? s.cprT / s.arrestT : 0);
 
 export type Action =
-  | { a: "seguranca" | "estimular" | "via_aerea" | "respiracao" | "ligar112" | "pedir_dae" | "dae_ligar" | "chamar_ajuda" | "iniciar_cpr" | "parar_cpr" | "monitor" | "pads" | "analisar" | "afastar" | "pulso" | "iv" | "adrenalina" | "amiodarona" | "atropina" | "sga" | "tot" | "ventilar" | "capnografia" | "pacing" | "inf_adrenalina" | "concluir" }
+  | { a: "seguranca" | "estimular" | "via_aerea" | "respiracao" | "ligar112" | "pedir_dae" | "dae_ligar" | "chamar_ajuda" | "iniciar_cpr" | "parar_cpr" | "monitor" | "pads" | "analisar" | "afastar" | "pulso" | "iv" | "adrenalina" | "amiodarona" | "atropina" | "sga" | "tot" | "ventilar" | "capnografia" | "pacing" | "inf_adrenalina" | "pads_ap" | "concluir" }
   | { a: "carregar"; energia: number } | { a: "choque"; sync?: boolean } | { a: "causa"; causa: Cause } | { a: "posrosc"; item: string };
 
-export const POSROSC_ITENS = ["ecg12", "o2_94_98", "pam65", "glicemia", "temperatura", "causa_icp", "uci"];
+export const POSROSC_ITENS = ["via_aerea", "o2_94_98", "pam", "ecg12", "icp", "febre", "uci"];
 
 export function act(s0: State, ac: Action): State {
   if (s0.fim && ac.a !== "concluir") return s0;
@@ -77,6 +77,10 @@ export function act(s0: State, ac: Action): State {
       if (retoma || s.cicloInicio === null) novoCiclo(s); log(s, "ok", "Compressões 30:2 iniciadas (100–120/min, 5–6 cm).");
       if (s.cprFirst === s.t) log(s, "info", `Tempo até à 1.ª compressão: ${s.t} s.`); break;
     case "parar_cpr": if (s.cpr) { pausaIni(s); log(s, "aviso", "Compressões interrompidas."); } break;
+    case "pads_ap":
+      if (!s.pads) { log(s, "erro", "Coloque primeiro as pás.", "sem_pads"); break; }
+      if (s.apPads) { log(s, "info", "Pás já em posição ântero-posterior."); break; }
+      s.apPads = true; if (CHOCAVEL.includes(s.rhythm) && s.shocks >= 3) { s.cfg.pChoque = Math.max(s.cfg.pChoque, 0.95); log(s, "ok", "Pás mudadas para posição ântero-posterior após 3 choques ineficazes (ERC 2025)."); } else log(s, "info", "Pás ântero-posteriores: só indicado se 3 choques forem ineficazes (a posição inicial é ântero-lateral)."); break;
     case "monitor": s.monitor = true; log(s, "ok", "Monitor/desfibrilhador ligado em modo manual."); break;
     case "pads": s.pads = true; s.monitor = true; log(s, "ok", "Pás/elétrodos colocados."); break;
     case "analisar":
@@ -134,6 +138,8 @@ function choque(s: State, sync: boolean): State {
   s.shocks += 1; s.primeiroChoque ??= s.t; if (e < 120) log(s, "aviso", "Energia abaixo de 120 J: use a energia recomendada pelo fabricante (150–200 J bifásico).");
   if (rand(s) < s.cfg.pChoque) { s.rhythm = "ORG"; log(s, "ok", `Choque ${s.shocks} (${e} J): ritmo organizado no monitor. Retome compressões já; pulso só ao fim do ciclo.`); }
   else log(s, "aviso", `Choque ${s.shocks} (${e} J): mantém ${nomeRitmo(s.rhythm)}. Retome compressões já.`);
+  if (!s.apPads && s.shocks === 3 && CHOCAVEL.includes(s.rhythm)) log(s, "aviso", "3 choques ineficazes: considere pás em posição ântero-posterior (ERC 2025) e reveja as causas reversíveis.");
+  if (s.shocks === 3 && CHOCAVEL.includes(s.rhythm) && !s.apPads) log(s, "aviso", "3 choques ineficazes: considere pás em posição ântero-posterior e reveja as causas reversíveis.");
   novoCiclo(s); s.analisando = false; return s;
 }
 

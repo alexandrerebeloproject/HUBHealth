@@ -19,7 +19,7 @@ export const ERRO: Record<string, { texto: string; ref: string; peso: number }> 
   sem_acesso: { texto: "Fármaco sem acesso EV/IO", ref: "Obtenha acesso EV/IO sem interromper compressões.", peso: 3 },
   sem_pads: { texto: "Carregou sem pás colocadas", ref: "Coloque pás/elétrodos antes de carregar.", peso: 2 },
   cpr_sem_indicacao: { texto: "Compressões em doente com pulso", ref: "Confirme sinais de circulação antes de iniciar compressões.", peso: 8 },
-  ordem_sbv: { texto: "Compressões antes de segurança, resposta e respiração", ref: "SBV: segurança → estimular → abrir via aérea → respiração (10 s) → 112 → compressões.", peso: 6 },
+  ordem_sbv: { texto: "Compressões antes de segurança, resposta e respiração", ref: "ERC 2025: verificar (segurança, resposta) → chamar 112 → abrir via aérea e ver a respiração (≤10 s) → iniciar RCP → DAE.", peso: 6 },
   dae_indisponivel: { texto: "Usou DAE ainda não disponível", ref: "Peça o DAE e continue as compressões até chegar.", peso: 2 },
   sem_fluxo: { texto: "4 min sem compressões", ref: "Sem compressões, a sobrevivência desce 10% por minuto.", peso: 40 },
   pacing_indevido: { texto: "Pacing sem indicação", ref: "Pacing é para bradicardia instável refratária à atropina.", peso: 4 },

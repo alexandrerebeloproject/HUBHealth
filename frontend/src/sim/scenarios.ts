@@ -24,7 +24,7 @@ export const SCENARIOS: Scenario[] = [
   { id: "sav-asy", titulo: "SAV — Assistolia (hipóxia)", modo: "sav", ritmo: "ASY", causa: "hipoxia", pulso: false, resumo: "Doente de 72 anos com DPOC grave em insuficiência respiratória aguda; bradicardia progressiva até paragem." },
   { id: "brady", titulo: "Bradicardia instável", modo: "brady", ritmo: "BRADI", pulso: true, cfg: { respondeAtropina: false }, resumo: "Mulher de 80 anos, tonturas e síncope iminente. FC 32/min, PA 72/40 mmHg, pálida e suada. Atropina não é eficaz neste caso (bloqueio avançado)." },
   { id: "tachy", titulo: "Taquicardia de QRS largo instável", modo: "tachy", ritmo: "TACHI", pulso: true, resumo: "Homem de 63 anos com dor torácica e dispneia; FC 180/min regular de QRS largo, PA 78/45 mmHg, confuso." },
-  { id: "sbv-fv", titulo: "SBV + DAE — vítima inconsciente (ritmo chocável)", modo: "sbv", ritmo: "VF", pulso: false, cfg: { aedChegaEm: 90 }, resumo: "Está num centro comercial. Um adulto cai à sua frente. Sem mais ajuda; um DAE está a 90 segundos, se alguém o for buscar." },
+  { id: "sbv-fv", titulo: "SBV + DAE — vítima inconsciente (ritmo chocável)", modo: "sbv", ritmo: "VF", pulso: false, cfg: { aedChegaEm: 90 }, resumo: "Está num centro comercial. Um adulto cai à sua frente. Há pessoas por perto: pode pedir a alguém que traga o DAE (≈90 s). Se estivesse sozinho, só deveria ir buscá-lo se o conseguisse aplicar em 1 minuto; senão, começa a RCP." },
   { id: "sbv-asy", titulo: "SBV + DAE — vítima inconsciente (ritmo não chocável)", modo: "sbv", ritmo: "ASY", causa: "hipoxia", pulso: false, cfg: { aedChegaEm: 90 }, resumo: "Adulto encontrado inconsciente no ginásio. O DAE é trazido ao fim de 90 segundos: «choque não aconselhado»." },
 ];
 
@@ -36,6 +36,6 @@ export function cenarioAleatorio(seed: number): Scenario {
 }
 
 export const GUIDELINE = {
-  nome: "ERC — SAV adulto (algoritmo de 2021)",
-  nota: "O simulador implementa o algoritmo ERC de SAV adulto de 2021 (30:2, 100–120 compressões/min, adrenalina 1 mg e amiodarona 300 mg após o 3.º choque nos ritmos chocáveis, adrenalina logo que possível nos não chocáveis). As diretrizes ERC 2025 podem ter alterações: indexe-as na pasta local (Fontes) e confirme com o PNSDA/INEM em vigor.",
+  nome: "ERC 2025 (SBV, pediatria, pós-reanimação) · SAV adulto: esquema ERC 2021",
+  nota: "Conteúdo de SBV/DAE, pontos-chave de SAV, pediatria e pós-reanimação conferido com a brochura «ERC Guidelines 2025 on Resuscitation for Everyone». Essa brochura é para o público e NÃO traz o texto completo do SAV: as doses e o esquema de fármacos do simulador (adrenalina 1 mg e amiodarona 300 mg após o 3.º choque, amiodarona 150 mg após o 5.º, adrenalina a cada 3–5 min) seguem o ERC 2021 e ainda não foram confirmados com o texto completo ERC 2025 para profissionais. Indexe-o na pasta local e confirme com o PNSDA/INEM em vigor.",
 };

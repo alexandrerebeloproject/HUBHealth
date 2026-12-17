@@ -67,6 +67,15 @@ describe("SBV + DAE", () => {
   });
   it("compressões sem verificar segurança/resposta = erro de ordem", () => expect(run(init(sc("sbv-fv")), A("iniciar_cpr")).erros).toContain("ordem_sbv"));
 });
+describe("ERC 2025: pás ântero-posteriores", () => {
+  it("após 3 choques ineficazes: aviso e melhora da eficácia", () => {
+    let s = init({ ...SCENARIOS.find((x) => x.id === "sav-fv")!, cfg: { pChoque: 0, pRosc: 1 } }, 4);
+    const choca = (x: State) => run(x, A("analisar"), { a: "carregar", energia: 200 }, A("afastar"), { a: "choque" }, A("iniciar_cpr"), 120);
+    s = choca(choca(choca(run(s, A("pads"), A("iniciar_cpr"), 5)))); expect(s.shocks).toBe(3); expect(s.ev.some((e) => /ântero-posterior/.test(e.texto))).toBe(true);
+    s = run(s, A("pads_ap")); expect(s.cfg.pChoque).toBeGreaterThan(0.9); expect(s.apPads).toBe(true);
+  });
+  it("AP cedo é só informativo", () => { const s = run(init({ ...SCENARIOS.find((x) => x.id === "sav-fv")! }), A("pads"), A("pads_ap")); expect(s.cfg.pChoque).toBe(0.8); expect(s.erros).toEqual([]); });
+});
 describe("pós-ROSC e determinismo", () => {
   it("itens pós-ROSC só depois do ROSC", () => {
     let s = run(init(sc("sav-fv")), { a: "posrosc", item: "ecg12" }); expect(s.posRosc).toEqual([]);
