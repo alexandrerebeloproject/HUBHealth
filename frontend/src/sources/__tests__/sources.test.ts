@@ -71,3 +71,14 @@ describe("queries", () => {
   it("json rodeado de markdown", () => expect(parseQueriesJson('```json\n{"pubmed":"a AND b","general":"a b"}\n```')).toEqual({ pubmed: "a AND b", general: "a b" }));
   it("inválido", () => expect(parseQueriesJson("sem json")).toBeNull());
 });
+
+describe("queries por fonte", () => {
+  it("PubMed recebe a query booleana e as outras as palavras-chave", async () => {
+    const urls: string[] = []; const orig = globalThis.fetch;
+    globalThis.fetch = (async (u: string) => { urls.push(String(u)); return new Response("{}", { status: 200 }); }) as any;
+    await searchAll({ pubmed: '"AF"[Mesh] AND x', general: "atrial fibrillation lecture" }, { ...DEFAULT_SOURCES, pubmed: true, openalex: true, semanticscholar: false, youtube: false }, {});
+    globalThis.fetch = orig;
+    expect(urls.some((u) => u.includes("esearch") && decodeURIComponent(u).includes('"AF"[Mesh] AND x'))).toBe(true);
+    expect(urls.some((u) => u.includes("openalex") && u.includes("atrial%20fibrillation%20lecture"))).toBe(true);
+  });
+});

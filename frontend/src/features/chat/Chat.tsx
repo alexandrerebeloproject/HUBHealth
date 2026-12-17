@@ -63,7 +63,7 @@ export default function Chat({ profileId }: { profileId: string }) {
     if (s.use_external) {
       try {
         const qs = await generateQueries(q, s);
-        const { items } = await searchAll(qs.pubmed, s.sources as any, { ncbi: s.ncbi_key, s2: s.s2_key, youtube: s.youtube_key }, { limit: 5 });
+        const { items } = await searchAll(qs, s.sources as any, { ncbi: s.ncbi_key, s2: s.s2_key, youtube: s.youtube_key }, { limit: 5 });
         items.slice(0, 6).forEach((it) => { const n = blocks.length + 1; sources.push({ n, title: it.title, year: it.year, page: null, path: "", doi: it.doi, type: it.evidence, url: it.url, origin: "externa" }); blocks.push({ ...sources[n - 1], text: it.abstract || it.title }); });
       } catch { /* fontes externas indisponíveis */ }
     }
