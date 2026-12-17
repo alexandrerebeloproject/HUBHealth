@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from "react";
+import { act, Action, advance, devePesquisarRitmo, emParagem, init, POSROSC_ITENS, State } from "../../sim/engine";
+import { vitais } from "../../sim/ecg";
+import { debrief, resumoTexto } from "../../sim/debrief";
+import { guardarSessao } from "../../sim/sessoes";
+import { CAUSAS, Cause, cenarioAleatorio, SCENARIOS, Scenario } from "../../sim/scenarios";
+import { fracaoTotal } from "../../sim/engine";
+import Monitor from "./Monitor";
+
+const mmss = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
+const POS: Record<string, string> = { ecg12: "ECG de 12 derivações", o2_94_98: "Titular O₂ (SpO₂ 94–98%)", pam65: "PAM ≥65 mmHg", glicemia: "Glicemia", temperatura: "Controlo de temperatura", causa_icp: "Tratar a causa / ICP se STEMI", uci: "Transferir para UCI" };
+
+export default function Treino({ onMentor }: { onMentor: (texto: string) => void }) {
+  const [s, setS] = useState<State | null>(null); const [vel, setVel] = useState(1); const [pausa, setPausa] = useState(false);
+  const [energia, setEnergia] = useState(200); const [sync, setSync] = useState(false); const guardado = useRef(false);
+  useEffect(() => {
+    if (!s || s.fim || pausa) return;
+    const id = setInterval(() => setS((x) => (x && !x.fim ? advance(x, vel) : x)), 1000); return () => clearInterval(id);
+  }, [!!s, s?.fim, pausa, vel]);
+  const d = s?.fim ? debrief(s) : null;
+  useEffect(() => {
+    if (s?.fim && d && !guardado.current) { guardado.current = true; guardarSessao({ data: Date.now(), cenario: s.sc.titulo, pontos: d.pontos, resultado: d.resultado, fracao: s.sc.pulso ? null : fracaoTotal(s), tempoCompressao: s.cprFirst, tempoChoque: s.primeiroChoque, erros: s.erros.length }); }
+  }, [s?.fim]);
+  const logRef = useRef<HTMLDivElement>(null); useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [s?.ev.length]);
+
+  if (!s) return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>Escolha um cenário</h3>
+      <p className="hint">Cenários fictícios. O motor decide a fisiologia; nada é gerado por IA. Algoritmo: ERC (ver nota na aba «Algoritmos»).</p>
+      <div className="form" style={{ maxWidth: "none" }}>
+        {[...SCENARIOS, null].map((c: Scenario | null, i) => (
+          <button key={c?.id ?? "rand"} className="btn" style={{ textAlign: "left" }} onClick={() => { guardado.current = false; setPausa(false); setS(init(c ?? cenarioAleatorio(Date.now() % 100000), Date.now() % 1e6)); }}>
+            {c ? c.titulo : "🎲 Cenário aleatório (causa oculta)"}{c && <span style={{ display: "block", fontWeight: 400, fontSize: ".8rem" }}>{c.resumo}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const go = (a: Action) => setS((x) => (x ? act(x, a) : x));
+  const B = ({ a, children, off }: { a: Action; children: string; off?: boolean }) => <button className="btn" disabled={!!s.fim || off} onClick={() => go(a)}>{children}</button>;
+  const par = emParagem(s); const modo = s.sc.modo; const ligado = s.monitor || s.pads; const v = vitais(s);
+  const ciclo = s.cpr && s.cicloInicio !== null ? Math.max(0, 120 - (s.t - s.cicloInicio)) : null;
+  const fimTexto = s.fim === "ROSC" ? "ROSC" : s.fim === "estavel" ? "Doente estabilizado" : "Fim da sessão";
+
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <div className="card" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+        <strong>{s.sc.titulo}</strong><span className="badge">⏱ {mmss(s.t)}</span>
+        {ciclo !== null && <span className={`badge ${devePesquisarRitmo(s) ? "err" : "ok"}`} role="status">{devePesquisarRitmo(s) ? "Ciclo de 2 min completo: ANALISAR RITMO" : `Próxima análise em ${mmss(ciclo)}`}</span>}
+        {par && <span className="badge warn">Compressões {s.cpr ? "ativas" : "PARADAS"}</span>}
+        <label className="hint">Velocidade <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "4px 6px" }} value={vel} onChange={(e) => setVel(Number(e.target.value))}><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select></label>
+        <button className="btn" onClick={() => setPausa(!pausa)} disabled={!!s.fim}>{pausa ? "Retomar relógio" : "Pausar relógio"}</button>
+        <button className="btn" onClick={() => setS(null)}>Sair</button>
+      </div>
+      <Monitor rhythm={s.rhythm} cpr={s.cpr} ligado={ligado} v={v} />
+      {!s.fim && (
+        <div className="card" style={{ display: "grid", gap: 10 }}>
+          {modo === "sbv" && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
+            <B a={{ a: "seguranca" }}>1. Segurança</B><B a={{ a: "estimular" }}>2. Estimular</B><B a={{ a: "via_aerea" }}>3. Abrir via aérea</B><B a={{ a: "respiracao" }}>4. Ver respiração (10 s)</B>
+            <B a={{ a: "ligar112" }}>5. Ligar 112</B><B a={{ a: "pedir_dae" }}>6. Pedir DAE</B><B a={{ a: "dae_ligar" }}>Ligar DAE + pás</B></div>}
+          <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
+            {(modo === "sav" || modo === "sbv") && <><B a={{ a: s.cpr ? "parar_cpr" : "iniciar_cpr" }}>{s.cpr ? "Parar compressões" : "Iniciar compressões 30:2"}</B>{modo === "sav" && <B a={{ a: "chamar_ajuda" }}>Chamar equipa/carro</B>}</>}
+            {modo !== "sbv" && <><B a={{ a: "monitor" }}>Ligar monitor</B><B a={{ a: "pads" }}>Colocar pás</B></>}
+            <B a={{ a: "analisar" }}>Analisar ritmo</B>
+            {modo !== "sbv" && <B a={{ a: "iv" }}>Acesso EV/IO</B>}
+            {(modo === "sav" || modo === "sbv") && <B a={{ a: "pulso" }}>Pesquisar pulso (10 s)</B>}
+          </div>
+          <div className="tabs" style={{ padding: 0, flexWrap: "wrap", alignItems: "center" }}>
+            <strong style={{ fontSize: ".85rem" }}>Desfibrilhador</strong>
+            <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" }} aria-label="Energia" value={energia} onChange={(e) => setEnergia(Number(e.target.value))}>{[70, 120, 150, 200, 300, 360].map((e) => <option key={e} value={e}>{e} J</option>)}</select>
+            <label className="hint"><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> Sync</label>
+            <B a={{ a: "carregar", energia }}>Carregar</B><B a={{ a: "afastar" }}>«Afastem-se!»</B><B a={{ a: "choque", sync }} off={s.carga === null}>{`⚡ Choque${s.carga !== null ? ` (${s.carga} J)` : ""}`}</B>
+          </div>
+          {modo === "sav" && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
+            <B a={{ a: "adrenalina" }}>Adrenalina 1 mg</B><B a={{ a: "amiodarona" }}>Amiodarona (300/150 mg)</B><B a={{ a: "ventilar" }}>Ventilar O₂ 100%</B><B a={{ a: "sga" }}>Via aérea supraglótica</B><B a={{ a: "tot" }}>Tubo endotraqueal</B><B a={{ a: "capnografia" }}>Capnografia</B></div>}
+          {(modo === "brady") && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}><B a={{ a: "atropina" }}>Atropina 500 µg</B><B a={{ a: "pacing" }}>Pacing transcutâneo</B><B a={{ a: "inf_adrenalina" }}>Perfusão de adrenalina</B><B a={{ a: "capnografia" }}>Capnografia</B></div>}
+          {modo === "sav" && <details><summary className="hint">Causas reversíveis (4H/4T): tratar</summary><div className="tabs" style={{ padding: 0, flexWrap: "wrap", marginTop: 8 }}>
+            {(Object.keys(CAUSAS) as Cause[]).map((c) => <button key={c} className="btn" disabled={s.causasTratadas.includes(c)} title={CAUSAS[c].pista} onClick={() => go({ a: "causa", causa: c })}>{CAUSAS[c].nome}</button>)}</div></details>}
+        </div>
+      )}
+      <div className="card"><strong>Registo</strong>
+        <div ref={logRef} style={{ maxHeight: 220, overflow: "auto", fontSize: ".85rem", marginTop: 6 }} aria-live="polite">
+          {s.ev.map((e, i) => <div key={i} style={{ color: e.tipo === "erro" ? "#ff8a80" : e.tipo === "aviso" ? "#ffd180" : e.tipo === "ok" ? "#9be7a0" : undefined }}>{mmss(e.t)} · {e.texto}</div>)}</div></div>
+      {s.fim === "ROSC" && (
+        <div className="card"><strong>Cuidados pós-reanimação</strong><p className="hint">Assinale o que faria (não termina a sessão; conta para o debriefing).</p>
+          <div className="form" style={{ maxWidth: "none" }}>{POSROSC_ITENS.map((i) => <label key={i} className="hint" style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={s.posRosc.includes(i)} onChange={() => go({ a: "posrosc", item: i })} /> {POS[i]}</label>)}</div></div>
+      )}
+      {s.fim && d && (
+        <div className="card" style={{ borderColor: s.fim === "morte" ? "#ff5252" : "#39ff88" }}>
+          <h3 style={{ marginTop: 0 }}>{fimTexto} — debriefing</h3>
+          <p><strong>{d.pontos}/100 — {d.nota}</strong> <span className="hint">(pontuação do exercício, não é uma avaliação clínica)</span></p>
+          <table style={{ width: "100%", fontSize: ".9rem" }}><tbody>{d.metricas.map((m) => <tr key={m.nome}><td>{m.nome}</td><td><strong>{m.valor}</strong></td><td className="hint">alvo: {m.alvo}</td><td>{m.ok === null ? "" : m.ok ? "✅" : "⚠️"}</td></tr>)}</tbody></table>
+          {s.sc.modo === "sav" && s.fim === "ROSC" && <p className="hint">Pós-ROSC: {s.posRosc.length}/{POSROSC_ITENS.length} itens assinalados.</p>}
+          {d.erros.length > 0 ? <><strong>Erros e porquê</strong><ul>{d.erros.map((e) => <li key={e.codigo}>{e.texto} {e.n > 1 ? `(×${e.n})` : ""} — <span className="hint">{e.ref}</span></li>)}</ul></> : <p>Sem erros assinalados. 👏</p>}
+          {d.causa && <p><strong>Causa oculta:</strong> {d.causa}</p>}
+          <strong>Perguntas de reflexão</strong><ul>{d.perguntas.map((q) => <li key={q}>{q}</li>)}</ul>
+          <button className="btn" onClick={() => onMentor(resumoTexto(s, d))}>Discutir com o mentor</button>{" "}
+          <button className="btn" onClick={() => setS(null)}>Novo cenário</button>
+        </div>
+      )}
+    </div>
+  );
+}
