@@ -68,12 +68,12 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
           </div>
           <div className="tabs" style={{ padding: 0, flexWrap: "wrap", alignItems: "center" }}>
             <strong style={{ fontSize: ".85rem" }}>Desfibrilhador</strong>
-            <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" }} aria-label="Energia" value={energia} onChange={(e) => setEnergia(Number(e.target.value))}>{[70, 120, 150, 200, 300, 360].map((e) => <option key={e} value={e}>{e} J</option>)}</select>
+            <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" }} aria-label="Energia" value={energia} onChange={(e) => setEnergia(Number(e.target.value))}>{[70, 120, 130, 150, 200, 360].map((e) => <option key={e} value={e}>{e} J</option>)}</select>
             <label className="hint"><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> Sync</label>
             <B a={{ a: "carregar", energia }}>Carregar</B><B a={{ a: "afastar" }}>«Afastem-se!»</B>{modo === "sav" && <B a={{ a: "pads_ap" }}>Pás ântero-posteriores</B>}<B a={{ a: "choque", sync }} off={s.carga === null}>{`⚡ Choque${s.carga !== null ? ` (${s.carga} J)` : ""}`}</B>
           </div>
           {modo === "sav" && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
-            <B a={{ a: "adrenalina" }}>Adrenalina 1 mg</B><B a={{ a: "amiodarona" }}>Amiodarona (300/150 mg)</B><B a={{ a: "ventilar" }}>Ventilar O₂ 100%</B><B a={{ a: "sga" }}>Via aérea supraglótica</B><B a={{ a: "tot" }}>Tubo endotraqueal</B><B a={{ a: "capnografia" }}>Capnografia</B></div>}
+            <B a={{ a: "adrenalina" }}>Adrenalina 1 mg</B><B a={{ a: "amiodarona" }}>Amiodarona (300/150 mg)</B><B a={{ a: "lidocaina" }}>Lidocaína (100+50 mg)</B><B a={{ a: "ventilar" }}>Ventilar O₂ 100%</B><B a={{ a: "sga" }}>Via aérea supraglótica</B><B a={{ a: "tot" }}>Tubo endotraqueal</B><B a={{ a: "capnografia" }}>Capnografia</B><B a={{ a: "fluidos" }}>Fluidos EV</B><B a={{ a: "calcio" }}>Cálcio EV</B><B a={{ a: "bicarbonato" }}>Bicarbonato</B></div>}
           {(modo === "brady") && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}><B a={{ a: "atropina" }}>Atropina 500 µg</B><B a={{ a: "pacing" }}>Pacing transcutâneo</B><B a={{ a: "inf_adrenalina" }}>Perfusão de adrenalina</B><B a={{ a: "capnografia" }}>Capnografia</B></div>}
           {modo === "sav" && <details><summary className="hint">Causas reversíveis (4H/4T): tratar</summary><div className="tabs" style={{ padding: 0, flexWrap: "wrap", marginTop: 8 }}>
             {(Object.keys(CAUSAS) as Cause[]).map((c) => <button key={c} className="btn" disabled={s.causasTratadas.includes(c)} title={CAUSAS[c].pista} onClick={() => go({ a: "causa", causa: c })}>{CAUSAS[c].nome}</button>)}</div></details>}
