@@ -23,7 +23,7 @@ export const PROFILES: Record<string, Profile> = {
 
 export function ragBlock(sources: { n: number; title: string; year: number | null; page: number | null; type: string; text: string }[]): string {
   if (!sources.length) return "\n\nNão foram encontradas fontes relevantes na biblioteca local do utilizador. Se responderes, diz explicitamente que não há suporte nas fontes locais e que te baseias em conhecimento geral.";
-  return "\n\nFONTES DA BIBLIOTECA LOCAL DO UTILIZADOR (únicas fontes citáveis):\n" +
+  return "\n\nFONTES RECUPERADAS (únicas fontes citáveis; as de tipo externo vêm de bases bibliográficas e só o resumo foi lido):\n" +
     sources.map((s) => `[F${s.n}] ${s.title}${s.year ? ` (${s.year})` : ""}${s.page ? `, p.${s.page}` : ""} — ${s.type}\n"""${s.text.slice(0, 2400)}"""`).join("\n\n") +
     "\n\nRegras de citação: cita APENAS com [F1], [F2]… as fontes acima, logo após a afirmação que suportam. Não inventes outras referências nem números de página. Afirmações que não estejam suportadas pelas fontes acima devem ser marcadas como \"sem suporte nas fontes locais (conhecimento geral)\".";
 }
