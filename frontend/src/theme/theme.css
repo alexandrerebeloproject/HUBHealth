@@ -101,3 +101,12 @@ a.src { color: var(--cyan); }
 .items { padding-left: 18px; } .items li { margin: 6px 0; }
 .cite { color: var(--cyan); }
 .msg.assistant:has(.case) { max-width: 100%; align-self: stretch; }
+
+.act-box { align-self: stretch; border: 1px dashed var(--border); border-radius: 10px; padding: 8px 12px; font-size: .82rem; color: var(--muted); background: rgba(2,11,31,.4); }
+.act-box.done { margin-top: 8px; } .act-box summary { cursor: pointer; }
+.act { list-style: none; margin: 6px 0 0; padding: 0; }
+.act li { padding: 2px 0; } .act-t { color: #6f87ad; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.act-ok .act-i { color: #6ee7a8; } .act-warn .act-i, .act-wait .act-i { color: var(--amber); } .act-error .act-i { color: var(--red); } .act-switch { color: var(--amber); font-weight: 600; }
+.act-p { font-size: .72rem; padding: 1px 7px; border-radius: 999px; margin: 0 4px; border: 1px solid var(--border); }
+.act-p.gemini { color: #8ab4ff; border-color: #3b6fd8; } .act-p.ollama { color: #ffd37a; border-color: #b7791f; }
+.act-dots { color: var(--cyan); }
