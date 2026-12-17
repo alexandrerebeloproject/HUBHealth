@@ -24,3 +24,6 @@ cd backend && .venv/bin/pytest
 As definições (incluindo a chave Gemini) ficam em `config.json` fora do repositório
 (Windows: `D:\SegundoCerebroClinico\config.json`; outros: `~/SegundoCerebroClinico/config.json`).
 Podem ser alteradas com as variáveis `SCC_ROOT` e `SCC_CONFIG`.
+
+## Ícone no Ambiente de Trabalho (Windows)
+Duplo clique em `criar-atalho.bat`. O atalho "Segundo Cérebro Clínico" corre tudo em segundo plano e abre a app. A 1.ª vez mostra uma janela com a instalação. Para parar a app: `parar.bat`.
