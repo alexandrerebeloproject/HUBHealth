@@ -119,8 +119,11 @@ a.src { color: var(--cyan); }
 .card > label { margin: 8px 0; }
 
 /* Página inicial: banner com a imagem HUBHEALTH */
-.home .banner { position: relative; width: 100%; min-height: 220px; aspect-ratio: 16 / 7.4; border-radius: 14px; overflow: hidden; background: #02122e url("./hero.webp") center 22% / cover no-repeat; border: 1px solid rgba(120, 190, 255, 0.18); margin-bottom: 18px; }
+.home .banner { position: relative; width: 100%; height: calc(100vh - 150px); min-height: 340px; border-radius: 14px; overflow: hidden; background: #02122e url("./hero.webp") 50% 88% / cover no-repeat; border: 1px solid rgba(120, 190, 255, 0.18); margin-bottom: 18px; }
 .home .banner-txt { position: absolute; left: clamp(16px, 4vw, 48px); top: 50%; transform: translateY(-62%); max-width: 46%; }
 .home .banner-txt h2 { margin: 0; font-size: clamp(1.6rem, 4.4vw, 3.6rem); letter-spacing: 0.04em; font-weight: 800; color: rgba(255, 255, 255, 0.34); }
 .home .banner-txt p { margin: 8px 0 0; color: rgba(200, 225, 255, 0.5); font-size: clamp(0.8rem, 1.2vw, 1rem); }
-@media (max-width: 700px) { .home .banner { aspect-ratio: 4 / 3; background-position: 80% bottom; } .home .banner-txt { max-width: 46%; top: 8%; transform: none; } .home .banner-txt h2 { font-size: 1.25rem; } .home .banner-txt p { font-size: 0.7rem; } }
+@media (max-width: 700px) { .home .banner { height: auto; aspect-ratio: 4 / 3; background-position: 80% bottom; } .home .banner-txt { max-width: 46%; top: 8%; transform: none; } .home .banner-txt h2 { font-size: 1.25rem; } .home .banner-txt p { font-size: 0.7rem; } }
+
+.nav-btn .nav-desc { display: block; font-size: 0.72rem; opacity: 0.6; margin-top: 2px; font-weight: 400; }
+@media (max-width: 700px) { .nav-btn .nav-desc { display: none; } }
