@@ -56,7 +56,8 @@ export default function Shell() {
             {section === "geral" && sub === 1 && <NovoCaso />}
             {section === "geral" && sub === 2 && <Calculadoras />}
             {section === "geral" && sub === 3 && <Seguranca />}
-            {["dialise", "simulacao"].includes(section) && <Chat key={section} profileId={section} />}
+            {section === "dialise" && <><FerramentasCardio sub={0} dialise /><Chat key="dialise" profileId="dialise" /></>}
+            {section === "simulacao" && <Chat key={section} profileId={section} />}
             {section === "cardio" && <><FerramentasCardio sub={sub} /><Chat key={`cardio-${sub}`} profileId={`cardio-${sub}`} /></>}
             {section === "fontes" && <Fontes />}
             {section === "casos" && <Casos />}
