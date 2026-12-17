@@ -227,7 +227,7 @@ Perfis de prompt + fontes prioritárias (ESC, AHA/ACC, EHRA/HRS) + ferramentas p
 - **Interpretação de ECG/imagem por IA pouco fiável** → sempre "assistida", com confirmação humana obrigatória.
 
 ## 8. Pontos a confirmar com o utilizador antes da Fase 1
-1. ~~Sistema operativo~~ — **Windows** (confirmado). Falta: caminho da pasta de artigos.
+1. ~~Sistema operativo e pasta~~ — **Windows**; pasta de artigos: `D:\\Alex\\Biblioteca Clínica` (confirmado).
 2. ~~Motor de IA e hardware~~ — **decidido: Gemini (chave API do utilizador) + Ollama local.** Hardware confirmado: ver secção 9.
 3. Se tem chave YouTube Data API (gratuita) e/ou chave NCBI (opcional).
 4. Protocolos institucionais (PDF) a incluir como fonte prioritária.
@@ -243,4 +243,20 @@ Consequências para a implementação:
 - **Só um modelo grande carregado de cada vez** (`OLLAMA_MAX_LOADED_MODELS=1`); contexto do modelo local limitado (ex.: `num_ctx` 8192) para caber na VRAM; o orquestrador envia ao Ollama contexto RAG mais curto do que ao Gemini.
 - **Divisão de trabalho por defeito**: Gemini → raciocínio completo do caso (15 secções + narrativa), pesquisa e leitura de imagem desidentificadas; Ollama → tudo o que tiver dados identificáveis, desidentificação, extração de factos, classificação de documentos e funcionamento sem internet.
 - **Assistente de primeira execução** no Windows: verifica se o Ollama está instalado e a correr, descarrega os modelos acima com barra de progresso, testa a GPU (aviso se estiver a usar só CPU) e pede a chave Gemini.
-- **RAM**: backend + índice devem caber em < 1,5 GB; avisar o utilizador para fechar aplicações pesadas durante a indexação inicial. Guardar `data/` no disco **D:** se o utilizador preferir (opção em Definições).
+- **RAM**: backend + índice devem caber em < 1,5 GB; avisar o utilizador para fechar aplicações pesadas durante a indexação inicial. **Dados guardados no disco D:** (preferência confirmada) — ver secção 10.
+
+## 10. Caminhos no PC do utilizador (valores por defeito)
+
+| O quê | Caminho |
+|---|---|
+| Pasta de artigos (só leitura, **nunca alterar/mover/apagar ficheiros**) | `D:\\Alex\\Biblioteca Clínica` (incluir subpastas) |
+| Dados da app (SQLite, índice vetorial, cache, casos, memória, logs) | `D:\\SegundoCerebroClinico\\data` |
+| Exportações (PDF/Markdown/BibTeX) | `D:\\SegundoCerebroClinico\\exportacoes` |
+| Modelos Ollama | definir `OLLAMA_MODELS=D:\\Ollama\\models` (o assistente de 1.ª execução explica/configura, porque por defeito o Ollama guarda em C:) |
+
+Regras de implementação:
+- Caminhos configuráveis em Definições; estes são apenas os valores por defeito. Nunca fixar caminhos no código-fonte — usar `config.py` e um ficheiro `D:\\SegundoCerebroClinico\\config.json` (fora do repositório).
+- Usar `pathlib` e testar com nomes com **espaços e acentos** (`Biblioteca Clínica`) — UTF-8 em todo o lado.
+- O *watcher* vigia a pasta e subpastas; o caminho relativo dentro da pasta (ex.: `Cardiologia/ESC/...`) é usado como pista para classificar especialidade e tipo de documento.
+- Abrir o PDF original na página citada com o leitor de PDF do Windows ou no visualizador da app (servido só em `localhost`).
+- Fazer cópia de segurança simples de `data\\` (botão "Exportar/Importar base") — os artigos não precisam de cópia, só o índice é reconstruível.
