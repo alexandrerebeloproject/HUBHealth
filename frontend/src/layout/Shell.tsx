@@ -47,7 +47,7 @@ export default function Shell() {
               ))}
             </div>
           )}
-          <main className={`content ${section === "home" ? "home-content" : ""}`}>
+          <main className={`content ${section === "home" ? "home-content" : section === "simulacao" ? "" : "stage"}`}>
             {section === "home" && <Home onGo={go} />}
             {section === "definicoes" && <Definicoes />}
             {section === "geral" && sub === 0 && <Chat key="geral" profileId="geral" />}

@@ -223,3 +223,16 @@ a.src { color: var(--cyan); }
 .sim-stage > .card + .card { margin-top: 14px; }
 .sim-stage table { background: rgba(2, 14, 38, .35); border-radius: 10px; }
 .sim-stage .hint, .sim-stage label { color: #d6e6ff; }
+
+/* ===== Restantes áreas: fundo urbano + vidro ===== */
+.content.stage { background: url("./skyline.svg") bottom center / 100% auto no-repeat local,
+    radial-gradient(ellipse 60% 40% at 78% 85%, rgba(255,170,90,.45), transparent 70%),
+    radial-gradient(ellipse 50% 50% at 15% 10%, rgba(76,201,240,.25), transparent 70%),
+    linear-gradient(180deg, #0b2a55 0%, #12457a 50%, #1b5a86 78%, #0a2038 100%); background-attachment: fixed, fixed, fixed, fixed; }
+.content.stage .card, .content.stage .chat-list, .content.stage .chat-main { background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.04)); backdrop-filter: blur(16px) saturate(1.3); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 10px 34px rgba(0,10,40,.45), inset 0 1px 0 rgba(255,255,255,.22); }
+.content.stage .chat-list, .content.stage .chat-main { border-radius: 18px; padding: 14px; }
+.content.stage .msg.assistant { background: rgba(3, 18, 48, .6); }
+.content.stage .tab { color: #cfe3ff; }
+.content.stage .tab.active { color: #fff; }
+.content.stage .hint, .content.stage label { color: #d6e6ff; }
+.content.stage select { background: rgba(2,11,31,.85); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; }
