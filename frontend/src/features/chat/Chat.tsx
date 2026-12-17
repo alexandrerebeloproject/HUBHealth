@@ -49,6 +49,7 @@ export default function Chat({ profileId }: { profileId: string }) {
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => { const h = (e: Event) => setInput((x) => (x ? x + "\n" : "") + (e as CustomEvent<string>).detail); window.addEventListener("scc-insert", h); return () => window.removeEventListener("scc-insert", h); }, []);
   const refresh = () => listConversations(profileId).then(setList).catch(() => {});
   useEffect(() => { setConv(newConv(profileId)); setError(null); refresh(); return () => abort.current?.abort(); }, [profileId]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [conv.messages]);
