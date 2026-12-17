@@ -1,5 +1,7 @@
 # Plano de Implementação — "Segundo Cérebro Clínico"
 
+> **ATUALIZAÇÃO DE ARQUITETURA:** a app passou a ser **100% frontend**, publicada no GitHub Pages (repositório público) e usada no Chrome. **Não há backend Python.** Onde o plano diz FastAPI/SQLite/PyMuPDF/watcher, entender: lógica em TypeScript no browser, dados em IndexedDB, PDFs lidos com pdf.js, pasta de artigos via File System Access API (sem *watcher*: botão "reindexar"), Gemini chamado diretamente do browser, Ollama com `OLLAMA_ORIGINS`. Sem dados reais de doentes.
+
 > Documento destinado ao modelo executor (Sonnet). **Nada foi implementado ainda.** Executar fase a fase, com commit no fim de cada fase, na branch `claude/sleepy-edison-krhu6b`. Não criar PR sem pedido explícito. Idioma da interface e das respostas: **português europeu (pt-PT)**.
 
 ---
