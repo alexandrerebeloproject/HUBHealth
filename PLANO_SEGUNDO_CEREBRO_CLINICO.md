@@ -13,7 +13,7 @@
 | Base de dados | SQLite (ficheiro único) + índice vetorial local (`sqlite-vec` ou ChromaDB) | Zero custo, zero administração |
 | LLM | Camada de abstração com 2 fornecedores: **(a)** **API Google Gemini** com chave própria do utilizador (BYOK, plano gratuito do Google AI Studio); **(b)** modelo local via **Ollama** (gratuito). Escolha em Definições, e **escolha automática por tipo de caso**: dados identificáveis → Ollama; pesquisa/raciocínio pesado com dados desidentificados → Gemini | Ambos gratuitos; o plano gratuito do Gemini tem limites de pedidos por minuto/dia |
 | Embeddings | Modelo local multilingue (ex.: `bge-m3` ou `multilingual-e5` via Ollama/sentence-transformers) | Gratuito, PT funciona bem |
-| Empacotamento | Fase final: script `iniciar.bat` / `iniciar.sh`; opcional Tauri | Simplicidade primeiro |
+| Empacotamento | **Alvo principal: Windows 10/11.** Script `iniciar.bat` (principal) e `iniciar.sh` (secundário); opcional Tauri | Simplicidade primeiro |
 
 ### Fontes — o que é viável e legal (importante)
 | Fonte | Método | Nota |
@@ -227,7 +227,20 @@ Perfis de prompt + fontes prioritárias (ESC, AHA/ACC, EHRA/HRS) + ferramentas p
 - **Interpretação de ECG/imagem por IA pouco fiável** → sempre "assistida", com confirmação humana obrigatória.
 
 ## 8. Pontos a confirmar com o utilizador antes da Fase 1
-1. Sistema operativo do computador (Windows/Mac) e caminho da pasta de artigos.
-2. ~~Motor de IA~~ — **decidido: Gemini (chave API do utilizador) + Ollama local.** Falta saber a RAM/placa gráfica do PC para escolher o modelo Ollama (ex.: 8–16 GB RAM → modelos 7–8B; com GPU ≥12 GB → modelos maiores).
+1. ~~Sistema operativo~~ — **Windows** (confirmado). Falta: caminho da pasta de artigos.
+2. ~~Motor de IA e hardware~~ — **decidido: Gemini (chave API do utilizador) + Ollama local.** Hardware confirmado: ver secção 9.
 3. Se tem chave YouTube Data API (gratuita) e/ou chave NCBI (opcional).
 4. Protocolos institucionais (PDF) a incluir como fonte prioritária.
+
+## 9. Perfil de hardware do utilizador e configuração Ollama
+
+**PC confirmado:** Windows · 16 GB RAM (≈9 GB já em uso no dia a dia) · GPU **NVIDIA GeForce GTX 1660 Ti com 6 GB VRAM** · 2 SSD (C: e D:).
+
+Consequências para a implementação:
+- **Modelos de texto (Ollama)**: usar modelos de **7–8B parâmetros quantizados a 4 bits** (≈4,5–5 GB, cabem na VRAM). Por defeito: `qwen2.5:7b` (bom em português e em saída JSON); alternativa `llama3.1:8b`. Aceitar equivalente mais recente da mesma dimensão. **Não** usar modelos ≥14B por defeito (ficariam parcialmente no CPU e muito lentos); permitir só como opção avançada com aviso.
+- **Visão local (ECG/imagens sem enviar para a cloud)**: `gemma3:4b` (multimodal, leve). Avisar que a qualidade é inferior à do Gemini; para leitura de imagem desidentificada preferir Gemini.
+- **Embeddings**: `bge-m3` via Ollama (≈1,2 GB). Indexação inicial da pasta em lote, em segundo plano, com o modelo de chat **descarregado** da VRAM (Ollama `keep_alive: 0`) para não exceder os 6 GB.
+- **Só um modelo grande carregado de cada vez** (`OLLAMA_MAX_LOADED_MODELS=1`); contexto do modelo local limitado (ex.: `num_ctx` 8192) para caber na VRAM; o orquestrador envia ao Ollama contexto RAG mais curto do que ao Gemini.
+- **Divisão de trabalho por defeito**: Gemini → raciocínio completo do caso (15 secções + narrativa), pesquisa e leitura de imagem desidentificadas; Ollama → tudo o que tiver dados identificáveis, desidentificação, extração de factos, classificação de documentos e funcionamento sem internet.
+- **Assistente de primeira execução** no Windows: verifica se o Ollama está instalado e a correr, descarrega os modelos acima com barra de progresso, testa a GPU (aviso se estiver a usar só CPU) e pede a chave Gemini.
+- **RAM**: backend + índice devem caber em < 1,5 GB; avisar o utilizador para fechar aplicações pesadas durante a indexação inicial. Guardar `data/` no disco **D:** se o utilizador preferir (opção em Definições).
