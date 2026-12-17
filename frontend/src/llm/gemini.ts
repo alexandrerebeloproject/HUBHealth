@@ -28,6 +28,18 @@ export function parseGeminiChunk(json: string): string {
   } catch { return ""; }
 }
 
+/** Interpreta um evento SSE completo: texto, erro a meio do stream e motivo de paragem. */
+export function parseGeminiEvent(json: string): { text: string; error?: string; finish?: string } {
+  try {
+    const j = JSON.parse(json);
+    if (j.error) return { text: "", error: j.error.message ?? "erro" };
+    const c = j.candidates?.[0];
+    const text = (c?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
+    const finish = c?.finishReason && c.finishReason !== "STOP" ? c.finishReason : undefined;
+    return { text, finish: j.promptFeedback?.blockReason ? "BLOCKED" : finish };
+  } catch { return { text: "" }; }
+}
+
 export function geminiProvider(key: string, model: string): LLMProvider {
   return {
     name: "gemini",
@@ -50,13 +62,30 @@ export function geminiProvider(key: string, model: string): LLMProvider {
       }
       if (!r.ok) throw toError(r.status, await r.text());
       const reader = r.body!.getReader(); const dec = new TextDecoder(); let buf = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split(/\r?\n/); buf = lines.pop() ?? "";
-        for (const l of lines) if (l.startsWith("data:")) { const t = parseGeminiChunk(l.slice(5).trim()); if (t) onToken(t); }
+      let stop: string | undefined; let got = false;
+      const handle = (l: string) => {
+        if (!l.startsWith("data:")) return;
+        const ev = parseGeminiEvent(l.slice(5).trim());
+        if (ev.error) throw new LLMError(`O Gemini interrompeu a resposta: ${ev.error}`, "rate");
+        if (ev.text) { got = true; onToken(ev.text); }
+        if (ev.finish) stop = ev.finish;
+      };
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split(/\r?\n/); buf = lines.pop() ?? "";
+          lines.forEach(handle);
+        }
+        if (buf) handle(buf);
+      } catch (e: any) {
+        if (e?.name === "AbortError") return;
+        if (e instanceof LLMError) throw e;
+        throw new LLMError("A ligação ao Gemini foi interrompida a meio da resposta.", "network");
       }
+      if (!got && !stop) throw new LLMError("O Gemini não devolveu texto.", "other");
+      return stop;
     },
   };
 }
