@@ -1,5 +1,6 @@
 import { useState } from "react";
 import EcgBackground from "../theme/EcgBackground";
+import FerramentasCardio from "../features/caso/FerramentasCardio";
 import { GERAL_SUBTABS, CARDIO_SUBTABS, CROSS_TABS, MAIN_TABS, SectionId } from "./nav";
 import Home from "../features/home/Home";
 import Definicoes from "../features/definicoes/Definicoes";
@@ -56,7 +57,7 @@ export default function Shell() {
             {section === "geral" && sub === 2 && <Calculadoras />}
             {section === "geral" && sub === 3 && <Seguranca />}
             {["dialise", "simulacao"].includes(section) && <Chat key={section} profileId={section} />}
-            {section === "cardio" && <Chat key={`cardio-${sub}`} profileId={`cardio-${sub}`} />}
+            {section === "cardio" && <><FerramentasCardio sub={sub} /><Chat key={`cardio-${sub}`} profileId={`cardio-${sub}`} /></>}
             {section === "fontes" && <Fontes />}
             {section === "casos" && <Casos />}
             {section === "memoria" && <Placeholder title={TITLES[section]} />}

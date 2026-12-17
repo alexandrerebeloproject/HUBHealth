@@ -3,7 +3,7 @@ import { CALCS, calcById } from "../../calc/calculators";
 import { Field, Result } from "../../calc/types";
 import { addCalculo } from "./rascunho";
 
-export function CalcForm({ id, compact = false }: { id: string; compact?: boolean }) {
+export function CalcForm({ id, compact = false, onChat }: { id: string; compact?: boolean; onChat?: (t: string) => void }) {
   const c = calcById(id); const [v, setV] = useState<Record<string, any>>({}); const [r, setR] = useState<Result | null>(null); const [added, setAdded] = useState(false);
   const set = (k: string, x: any) => { setV({ ...v, [k]: x }); setR(null); setAdded(false); };
   const input = (f: Field) => f.type === "bool"
@@ -24,6 +24,7 @@ export function CalcForm({ id, compact = false }: { id: string; compact?: boolea
           <p style={{ margin: "6px 0" }}>{r.interpretacao}</p>
           {r.detalhe && <p className="hint">{r.detalhe.join(" · ")}</p>}
           <button className="btn" disabled={added} onClick={() => { addCalculo(resumo); setAdded(true); }}>{added ? "Adicionado ao caso ✓" : "Adicionar ao caso atual"}</button>
+          {onChat && <button className="btn" style={{ marginLeft: 8 }} onClick={() => onChat(resumo + (r.detalhe ? ` (${r.detalhe.join("; ")})` : ""))}>Enviar para o chat</button>}
           <p className="hint">Cálculo determinístico em código (não gerado pela IA). Confirme sempre com o protocolo da instituição.</p>
         </div>
       )}
