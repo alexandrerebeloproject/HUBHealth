@@ -17,7 +17,7 @@ export default function Externas() {
   const go = async () => {
     setBusy(true);
     const keys = { ncbi: s.ncbi_key, s2: s.s2_key, youtube: s.youtube_key };
-    const r = await searchAll(qp || text, s.sources as any, keys, { ...f, limit: 8 });
+    const r = await searchAll({ pubmed: qp || text, general: qg || qp || text }, s.sources as any, keys, { ...f, limit: 8 });
     setItems(r.items); setStatus(r.status); setBusy(false);
   };
 
@@ -42,7 +42,8 @@ export default function Externas() {
       <div style={{ display: "flex", gap: 8, margin: "8px 0", flexWrap: "wrap" }}>
         <button className="btn" disabled={busy || !text.trim()} onClick={gen}>Gerar pesquisa (PICO/MeSH) com IA</button>
       </div>
-      <input className="search" style={{ width: "100%" }} value={qp} onChange={(e) => setQp(e.target.value)} placeholder="Query de pesquisa (editável)" />
+      <input className="search" style={{ width: "100%" }} value={qp} onChange={(e) => setQp(e.target.value)} placeholder="Query PubMed/PMC (operadores e MeSH; editável)" />
+      <input className="search" style={{ width: "100%", marginTop: 8 }} value={qg} onChange={(e) => setQg(e.target.value)} placeholder="Palavras-chave simples (Semantic Scholar, OpenAlex, YouTube…) — para vídeos, acrescente ex.: «lecture» ou «tutorial»" />
       <div style={{ display: "flex", gap: 8, margin: "8px 0", flexWrap: "wrap" }}>
         <button className="btn" disabled={busy || !(qp || text).trim()} onClick={go}>{busy ? "A pesquisar…" : "Pesquisar fontes ativas"}</button>
         {deepLinks(qg || qp || text).map((l) => <a key={l.label} className="src" href={l.url} target="_blank" rel="noreferrer">{l.label} ↗</a>)}
