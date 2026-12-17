@@ -33,7 +33,7 @@ export default function Shell() {
           <div className="brand">Segundo Cérebro Clínico</div>
           <button className={`nav-btn ${section === "home" ? "active" : ""}`} onClick={() => go("home")}>Início</button>
           {MAIN_TABS.map((t) => (
-            <button key={t.id} className={`nav-btn ${section === t.id ? "active" : ""}`} onClick={() => go(t.id)}>{t.label}</button>
+            <button key={t.id} className={`nav-btn ${section === t.id ? "active" : ""}`} onClick={() => go(t.id)}>{t.label}<span className="nav-desc">{t.desc}</span></button>
           ))}
           <div className="nav-sep" />
           {CROSS_TABS.map((t) => (
@@ -52,7 +52,7 @@ export default function Shell() {
             </div>
           )}
           <main className="content">
-            {section === "home" && <Home onGo={go} />}
+            {section === "home" && <Home />}
             {section === "definicoes" && <Definicoes />}
             {section === "geral" && sub === 0 && <Chat key="geral" profileId="geral" />}
             {section === "geral" && sub === 1 && <NovoCaso />}
