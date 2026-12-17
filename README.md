@@ -5,7 +5,7 @@ App local (FastAPI + React/Vite/TypeScript) de apoio ao raciocínio clínico. Pl
 > Apoio ao raciocínio clínico; não substitui julgamento profissional nem protocolos da instituição.
 
 ## Estado
-Fases 1 e 2 concluídas: tema, navegação, Definições, ligação ao Gemini e Ollama, e chat com streaming em cada aba (conversas guardadas no browser).
+Fases 1–3 concluídas: tema, navegação, Definições, Gemini/Ollama, chat com streaming e pesquisa na pasta local de artigos (PDF/DOCX/TXT/MD) com citações clicáveis.
 
 ## Usar
 Abrir **https://alexandrerebeloproject.github.io/HUBHealth/** no **Chrome** (ou Edge). Para ter um ícone: menu ⋮ → *Transmitir, guardar e partilhar* → *Instalar página como aplicação*.

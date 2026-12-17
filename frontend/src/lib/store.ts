@@ -7,6 +7,7 @@ export interface Settings {
   ollama_model: string;
   ollama_vision_model: string;
   ollama_embed_model: string;
+  use_library: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -17,6 +18,7 @@ export const DEFAULTS: Settings = {
   ollama_model: "qwen2.5:7b",
   ollama_vision_model: "gemma3:4b",
   ollama_embed_model: "bge-m3",
+  use_library: true,
 };
 
 const KEY = "scc.settings.v1";
@@ -51,6 +53,8 @@ async function idbGet<T>(k: string): Promise<T | undefined> {
     q.onsuccess = () => res(q.result as T); q.onerror = () => rej(q.error);
   });
 }
+
+export async function getLibraryHandle(): Promise<any | undefined> { return idbGet<any>("library"); }
 
 export const fsSupported = () => "showDirectoryPicker" in window;
 
@@ -87,7 +91,8 @@ export async function countFiles(): Promise<number> {
 }
 
 // ---- Conversas (IndexedDB) ----
-export interface Conversation { id: string; profile: string; title: string; updated: number; messages: { role: "user" | "assistant"; content: string }[] }
+export interface Conversation { id: string; profile: string; title: string; updated: number; messages: { role: "user" | "assistant"; content: string; sources?: SourceRef[] }[] }
+export interface SourceRef { n: number; title: string; year: number | null; page: number | null; path: string; doi: string | null; type: string }
 
 async function convDb(): Promise<IDBDatabase> {
   return new Promise((res, rej) => {

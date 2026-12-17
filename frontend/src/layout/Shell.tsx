@@ -4,6 +4,7 @@ import { CARDIO_SUBTABS, CROSS_TABS, MAIN_TABS, SectionId } from "./nav";
 import Home from "../features/home/Home";
 import Definicoes from "../features/definicoes/Definicoes";
 import Chat from "../features/chat/Chat";
+import Fontes from "../features/fontes/Fontes";
 import Placeholder from "../features/placeholder/Placeholder";
 
 const TITLES: Record<string, string> = Object.fromEntries([
@@ -48,7 +49,8 @@ export default function Shell() {
             {section === "definicoes" && <Definicoes />}
             {["geral", "dialise", "simulacao"].includes(section) && <Chat key={section} profileId={section} />}
             {section === "cardio" && <Chat key={`cardio-${sub}`} profileId={`cardio-${sub}`} />}
-            {["casos", "memoria", "fontes"].includes(section) && <Placeholder title={TITLES[section]} />}
+            {section === "fontes" && <Fontes />}
+            {["casos", "memoria"].includes(section) && <Placeholder title={TITLES[section]} />}
           </main>
           <footer className="disclaimer">
             Apoio ao raciocínio clínico; não substitui julgamento profissional nem protocolos da instituição.

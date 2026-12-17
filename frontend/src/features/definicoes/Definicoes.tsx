@@ -19,7 +19,7 @@ export default function Definicoes() {
   const save = () => { saveSettings(s); setMsg("Definições guardadas neste browser."); };
   const text = (k: keyof Settings, label: string, type = "text") => (
     <label>{label}
-      <input type={type} value={s[k]} onChange={(e) => set(k, e.target.value as never)} autoComplete="off" />
+      <input type={type} value={String(s[k])} onChange={(e) => set(k, e.target.value as never)} autoComplete="off" />
     </label>
   );
 
