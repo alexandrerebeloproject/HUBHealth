@@ -2,6 +2,7 @@ import { useState } from "react";
 import { calcById } from "../../calc/calculators";
 import { CARDIO_TOOLS } from "../../calc/cardio";
 import { ACCEPT } from "../../lib/files";
+import EcgEditavel from "./EcgEditavel";
 import { CalcForm } from "./Calculadora";
 import { promptFicheiro, TIPOS_FICHEIRO, TipoFicheiro } from "./ficheiroCardio";
 
@@ -31,6 +32,7 @@ export default function FerramentasCardio({ sub }: { sub: number }) {
     <div className="card" style={{ marginBottom: 12 }} aria-label="Calculadoras e ferramentas">
       <h3 style={{ marginTop: 0 }}>Calculadoras e ferramentas</h3>
       <AnalisarFicheiro />
+      {(sub === 0 || sub === 3) && <EcgEditavel />}
       <details open>
         <summary><strong>Calculadoras</strong></summary>
         <div className="tabs" style={{ padding: 0, margin: "10px 0" }}>{ids.map((i) => <button key={i} className={`tab ${cur === i ? "active" : ""}`} onClick={() => setId(i)} title={calcById(i).descricao}>{calcById(i).nome}</button>)}</div>
