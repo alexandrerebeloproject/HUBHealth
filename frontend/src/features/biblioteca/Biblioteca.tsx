@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { ItemMedia, Tipo, classificarLink } from "../../media/itens";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ItemMedia, Tipo, classificarLink, tituloDeUrl } from "../../media/itens";
 import { adicionar, filtrar, guardarBlob, listar } from "../../media/store";
 import { TEMAS, linkNih3d, linkSketchfab, linkYoutube } from "../../media/sugestoes";
 import { loadSettings } from "../../api/client";
@@ -26,7 +26,7 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
   const addLink = () => {
     const c = classificarLink(link); if (!c) { setMsg("Cole um endereço completo (https://…)."); return; }
     if (c.tipo !== tipo && c.origem !== "link") { setMsg(c.tipo === "video" ? "Isto é um vídeo: adicione-o no separador Vídeos." : "Isto é um modelo 3D: adicione-o no separador Modelos 3D."); return; }
-    const it = adicionar({ tipo, origem: c.origem, ref: c.ref, titulo: link.trim().replace(/^https?:\/\/(www\.)?/, "").slice(0, 80) });
+    const it = adicionar({ tipo, origem: c.origem, ref: c.ref, titulo: tituloDeUrl(link.trim()), url: link.trim() });
     setLink(""); setMsg("Adicionado. Abra-o para definir título, etiquetas e licença."); onAbrir(it.id);
   };
   const addFicheiro = async (fl: FileList | null) => {
@@ -61,7 +61,7 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
         {msg && <p className="hint" role="status">{msg}</p>}
         <p className="hint">Confirme sempre a licença antes de usar um conteúdo e guarde a atribuição no item. A app guarda só o link (ou o ficheiro que escolheu), não copia conteúdo de terceiros.</p>
         {res.length > 0 && <ul>{res.map((r) => { const c = classificarLink(r.url); return (
-          <li key={r.url}>{r.title.slice(0, 110)} {c && <button className="btn" style={{ padding: "2px 10px" }} onClick={() => { adicionar({ tipo: "video", origem: c.origem, ref: c.ref, titulo: r.title.slice(0, 120), autor: r.venue ?? undefined }); setMsg("Guardado na biblioteca."); }}>Guardar</button>} <a href={r.url} target="_blank" rel="noreferrer">↗</a></li>); })}</ul>}
+          <li key={r.url}>{r.title.slice(0, 110)} {c && <button className="btn" style={{ padding: "2px 10px" }} onClick={() => { adicionar({ tipo: "video", origem: c.origem, ref: c.ref, titulo: r.title.slice(0, 120), autor: r.venue ?? undefined, url: r.url }); setMsg("Guardado na biblioteca."); }}>Guardar</button>} <a href={r.url} target="_blank" rel="noreferrer">↗</a></li>); })}</ul>}
       </div>
       <div className="card">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -108,10 +108,13 @@ function Sugestoes() {
 }
 
 export default function Biblioteca() {
-  const [tab, setTab] = useState(0); const [aberto, setAberto] = useState<string | null>(null); const itens = useItens();
+  const [tab, setTab] = useState(0); const [aberto, setAberto0] = useState<string | null>(null); const [n, setN] = useState(0);
+  const setAberto = (id: string | null) => { setAberto0(id); setN((x) => x + 1); }; const itens = useItens();
   const it = itens.find((x) => x.id === aberto) ?? null;
+  const topo = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (aberto && n) topo.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [n]);
   return (
-    <div className="sim-stage">
+    <div className="sim-stage" ref={topo}>
       <div className="tabs" role="tablist" style={{ padding: 0, marginBottom: 12 }}>{TABS.map((t, i) => <button key={t} role="tab" aria-selected={tab === i} className={`tab ${tab === i ? "active" : ""}`} onClick={() => { setTab(i); setAberto(null); }}>{t}</button>)}</div>
       {it && it.tipo === (tab === 0 ? "video" : "modelo") && <Visualizador it={it} onFechar={() => setAberto(null)} />}
       {tab === 0 && <Colecao tipo="video" onAbrir={setAberto} />}
