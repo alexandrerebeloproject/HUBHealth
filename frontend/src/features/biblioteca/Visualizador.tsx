@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ItemMedia, urlEmbed, urlOriginal, fmtTempo, parseTempo } from "../../media/itens";
+import { ItemMedia, nomeVisivel, urlEmbed, urlOriginal, fmtTempo, parseTempo } from "../../media/itens";
 import { atualizar, lerBlob, normEtiquetas, remover } from "../../media/store";
 
 function useBlobUrl(chave: string | null) {
@@ -39,7 +39,7 @@ export default function Visualizador({ it, onFechar }: { it: ItemMedia; onFechar
   return (
     <div className="card" style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <h3 style={{ margin: 0, flex: 1 }}>{it.titulo}</h3>
+        <h3 style={{ margin: 0, flex: 1, overflowWrap: "anywhere" }}>{nomeVisivel(it.titulo)}</h3>
         <label className="hint"><input type="checkbox" checked={it.visto} onChange={(e) => atualizar(it.id, { visto: e.target.checked })} /> {it.tipo === "video" ? "Já visto" : "Já estudado"}</label>
         <button className="btn" onClick={onFechar}>Fechar</button>
       </div>
@@ -59,7 +59,7 @@ export default function Visualizador({ it, onFechar }: { it: ItemMedia; onFechar
         {orig && it.origem !== "link" && <p className="hint"><a href={orig} target="_blank" rel="noreferrer">Abrir no site de origem ↗</a></p>}
       </div>
       <div className="form" style={{ maxWidth: "none" }}>
-        <label>Título<input value={it.titulo} onChange={(e) => atualizar(it.id, { titulo: e.target.value })} /></label>
+        <label>Título<input value={nomeVisivel(it.titulo)} onChange={(e) => atualizar(it.id, { titulo: e.target.value })} /></label>
         <label>Etiquetas (separadas por vírgulas)<input defaultValue={it.etiquetas.join(", ")} onBlur={(e) => atualizar(it.id, { etiquetas: normEtiquetas(e.target.value) })} /></label>
         <label>Autor / licença (ex.: «Autor X, CC BY 4.0») — guarde a atribuição<input value={it.licenca ?? ""} onChange={(e) => atualizar(it.id, { licenca: e.target.value })} /></label>
         <label>Notas<textarea rows={3} value={it.notas} onChange={(e) => atualizar(it.id, { notas: e.target.value })} /></label>

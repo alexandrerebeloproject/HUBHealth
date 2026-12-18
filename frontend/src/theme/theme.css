@@ -264,3 +264,7 @@ input[type="file"] { color: var(--text); }
 .sim-card b, .sim-card small { overflow-wrap: anywhere; }
 .sim-card b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .form textarea, .card textarea { background: rgba(2,11,31,.7); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; color: var(--text); font: inherit; }
+
+.mi { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mi-ren { padding: 4px 10px; font-size: .75rem; align-self: flex-start; background: rgba(76,201,240,.85); }
+.mi-edit input { width: 100%; background: rgba(2,11,31,.85); border: 1px solid var(--cyan); border-radius: 8px; padding: 6px 10px; color: var(--text); }

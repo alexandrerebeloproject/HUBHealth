@@ -51,3 +51,8 @@ export function tituloDeUrl(url: string): string {
     return (limpo || u.hostname.replace(/^www\./, "")).slice(0, 80);
   } catch { return url.slice(0, 80); }
 }
+
+/** Títulos antigos que são só um endereço (ex.: «sketchfab.com/3d-models/…») passam a ser mostrados de forma legível. */
+export function nomeVisivel(titulo: string): string {
+  return /^(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+\/\S*$/i.test(titulo.trim()) ? tituloDeUrl(/^https?:/i.test(titulo) ? titulo.trim() : `https://${titulo.trim()}`) : titulo;
+}
