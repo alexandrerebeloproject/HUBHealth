@@ -18,7 +18,7 @@ function Modelo3D({ src }: { src: string }) {
   useEffect(() => { import("@google/model-viewer").then(() => setPronto(true)).catch((e) => setErro(String(e.message ?? e))); }, []);
   if (erro) return <p className="badge err">Não foi possível carregar o visualizador 3D: {erro}</p>;
   if (!pronto) return <p className="hint">A carregar o visualizador 3D…</p>;
-  return <model-viewer src={src} camera-controls="" auto-rotate="" shadow-intensity="1" exposure="1" style={{ width: "100%", height: 460, background: "rgba(2,10,30,.5)", borderRadius: 12 }} alt="Modelo 3D" />;
+  return <model-viewer src={src} camera-controls="" auto-rotate="" shadow-intensity="1" exposure="1" style={{ width: "100%", height: "clamp(300px, calc(100vh - 300px), 640px)", background: "rgba(2,10,30,.5)", borderRadius: 12 }} alt="Modelo 3D" />;
 }
 
 export default function Visualizador({ it, onFechar }: { it: ItemMedia; onFechar: () => void }) {
@@ -45,9 +45,9 @@ export default function Visualizador({ it, onFechar }: { it: ItemMedia; onFechar
       </div>
       <div style={{ margin: "12px 0" }}>
         {embed && (it.origem === "sketchfab"
-          ? <iframe key={key} title={it.titulo} src={embed} allow="autoplay; fullscreen; xr-spatial-tracking" allowFullScreen style={{ width: "100%", height: 460, border: 0, borderRadius: 12 }} referrerPolicy="strict-origin-when-cross-origin" />
-          : <iframe key={key} title={it.titulo} src={embed} allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 12 }} referrerPolicy="strict-origin-when-cross-origin" />)}
-        {it.origem === "ficheiro" && (blob ? <video ref={vref} src={blob} controls style={{ width: "100%", borderRadius: 12, maxHeight: 520 }} /> : <p className="hint">{erro || "A carregar…"}</p>)}
+          ? <iframe key={key} title={it.titulo} src={embed} allow="autoplay; fullscreen; xr-spatial-tracking" allowFullScreen style={{ width: "100%", height: "clamp(300px, calc(100vh - 300px), 640px)", border: 0, borderRadius: 12 }} referrerPolicy="strict-origin-when-cross-origin" />
+          : <iframe key={key} title={it.titulo} src={embed} allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ display: "block", width: "min(100%, calc((100vh - 300px) * 16 / 9))", minWidth: 280, aspectRatio: "16 / 9", margin: "0 auto", border: 0, borderRadius: 12 }} referrerPolicy="strict-origin-when-cross-origin" />)}
+        {it.origem === "ficheiro" && (blob ? <video ref={vref} src={blob} controls style={{ display: "block", margin: "0 auto", maxWidth: "100%", maxHeight: "calc(100vh - 300px)", borderRadius: 12, background: "#000" }} /> : <p className="hint">{erro || "A carregar…"}</p>)}
         {it.origem === "glb" && (blob ? <Modelo3D src={blob} /> : <p className="hint">{erro || "A carregar…"}</p>)}
         {it.origem === "link" && /\.(glb|gltf)(\?|$)/i.test(it.ref) && <Modelo3D src={it.ref} />}
         {it.origem === "link" && !/\.(glb|gltf)(\?|$)/i.test(it.ref) && (
