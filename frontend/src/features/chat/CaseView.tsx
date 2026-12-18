@@ -1,3 +1,4 @@
+import Markdown from "../../lib/Markdown";
 import { CaseResult } from "../../brain/orchestrator";
 import { ENF_TITULOS, ItemT, SECTIONS } from "../../brain/schema";
 import { SourceRef } from "../../lib/store";
@@ -23,7 +24,7 @@ export default function CaseView({ r }: { r: CaseResult }) {
     <div className="case">
       {b.red_flags.length > 0 && <div className="msg err"><strong>Red flags:</strong> {b.red_flags.join(" · ")}</div>}
       <h4>Bloco A — Reunião clínica multidisciplinar</h4>
-      <div className="narr">{r.narrative}</div>
+      <div className="narr"><Markdown text={r.narrative} /></div>
 
       <h4>Bloco B — Painel estruturado</h4>
       {SECTIONS.map((s) => <details key={s.key}><summary>{s.titulo}</summary><Items items={b[s.key] as ItemT[]} /></details>)}
