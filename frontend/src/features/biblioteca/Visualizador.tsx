@@ -49,10 +49,14 @@ export default function Visualizador({ it, onFechar }: { it: ItemMedia; onFechar
           : <iframe key={key} title={it.titulo} src={embed} allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 12 }} referrerPolicy="strict-origin-when-cross-origin" />)}
         {it.origem === "ficheiro" && (blob ? <video ref={vref} src={blob} controls style={{ width: "100%", borderRadius: 12, maxHeight: 520 }} /> : <p className="hint">{erro || "A carregar…"}</p>)}
         {it.origem === "glb" && (blob ? <Modelo3D src={blob} /> : <p className="hint">{erro || "A carregar…"}</p>)}
-        {it.origem === "link" && (it.tipo === "modelo" && /^https?:/.test(it.ref)
-          ? <Modelo3D src={it.ref} />
-          : <p className="hint">Este endereço não pode ser incorporado com segurança; abra-o no site de origem.</p>)}
-        {orig && <p className="hint"><a href={orig} target="_blank" rel="noreferrer">Abrir no site de origem ↗</a></p>}
+        {it.origem === "link" && /\.(glb|gltf)(\?|$)/i.test(it.ref) && <Modelo3D src={it.ref} />}
+        {it.origem === "link" && !/\.(glb|gltf)(\?|$)/i.test(it.ref) && (
+          <div style={{ padding: 24, textAlign: "center", borderRadius: 12, background: "rgba(2,10,30,.5)" }}>
+            <p>Este site não permite ser mostrado dentro da app (ou é um link curto/página). Abra-o numa nova janela.</p>
+            {orig && <a className="btn" href={orig} target="_blank" rel="noreferrer" style={{ display: "inline-block", textDecoration: "none" }}>Abrir no site ↗</a>}
+            <p className="hint">Dica: para ver modelos do Sketchfab aqui dentro, use o endereço completo da página do modelo (contém «3d-models/…»), não um link curto nem uma coleção.</p>
+          </div>)}
+        {orig && it.origem !== "link" && <p className="hint"><a href={orig} target="_blank" rel="noreferrer">Abrir no site de origem ↗</a></p>}
       </div>
       <div className="form" style={{ maxWidth: "none" }}>
         <label>Título<input value={it.titulo} onChange={(e) => atualizar(it.id, { titulo: e.target.value })} /></label>

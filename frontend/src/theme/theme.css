@@ -259,3 +259,8 @@ input[type="file"] { color: var(--text); }
 
 .sim-stage .tab { color: #d6e6ff; text-shadow: 0 1px 6px rgba(0,0,0,.7); position: relative; }
 .sim-stage .tab.active { color: #fff; }
+
+.sim-card { min-width: 0; overflow: hidden; }
+.sim-card b, .sim-card small { overflow-wrap: anywhere; }
+.sim-card b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.form textarea, .card textarea { background: rgba(2,11,31,.7); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; color: var(--text); font: inherit; }

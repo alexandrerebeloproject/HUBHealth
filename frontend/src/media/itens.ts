@@ -3,7 +3,7 @@ export type Origem = "youtube" | "vimeo" | "ficheiro" | "sketchfab" | "glb" | "l
 export interface Marca { t: number; texto: string }
 export interface ItemMedia {
   id: string; tipo: Tipo; origem: Origem; titulo: string; ref: string; // ref: id do vídeo/modelo, URL, ou chave do ficheiro local
-  etiquetas: string[]; notas: string; marcas: Marca[]; visto: boolean; licenca?: string; autor?: string; adicionado: number;
+  etiquetas: string[]; notas: string; marcas: Marca[]; visto: boolean; licenca?: string; autor?: string; url?: string; adicionado: number;
 }
 
 /** Extrai o id de um vídeo do YouTube (watch, youtu.be, embed, shorts). */
@@ -14,7 +14,7 @@ export function youtubeId(url: string): string | null {
 export function vimeoId(url: string): string | null { const m = url.trim().match(/vimeo\.com\/(?:video\/)?(\d{6,12})/); return m ? m[1] : null; }
 /** Extrai o uid (32 hex) de um modelo do Sketchfab. */
 export function sketchfabUid(url: string): string | null {
-  if (!/sketchfab\.com/i.test(url)) return null;
+  if (!/sketchfab\.com\/(?:[^/?#]+\/)*?(?:3d-models|models)\//i.test(url)) return null; // exclui coleções, perfis, etc.
   const m = url.match(/([0-9a-f]{32})(?:[^0-9a-f]|$)/i); return m ? m[1].toLowerCase() : null;
 }
 
@@ -33,8 +33,8 @@ export function urlEmbed(it: Pick<ItemMedia, "origem" | "ref">, inicio = 0): str
   if (it.origem === "sketchfab") return `https://sketchfab.com/models/${it.ref}/embed?autostart=1&ui_hint=0`;
   return null;
 }
-export const urlOriginal = (it: Pick<ItemMedia, "origem" | "ref">): string | null =>
-  it.origem === "youtube" ? `https://www.youtube.com/watch?v=${it.ref}` : it.origem === "vimeo" ? `https://vimeo.com/${it.ref}` : it.origem === "sketchfab" ? `https://sketchfab.com/models/${it.ref}` : it.origem === "link" ? it.ref : null;
+export const urlOriginal = (it: Pick<ItemMedia, "origem" | "ref"> & { url?: string }): string | null =>
+  it.url && /^https?:\/\//i.test(it.url) ? it.url : it.origem === "youtube" ? `https://www.youtube.com/watch?v=${it.ref}` : it.origem === "vimeo" ? `https://vimeo.com/${it.ref}` : it.origem === "sketchfab" ? `https://sketchfab.com/models/${it.ref}` : it.origem === "link" ? it.ref : null;
 
 /** «1:23», «01:02:03» ou segundos → segundos. */
 export function parseTempo(s: string): number | null {
@@ -42,3 +42,12 @@ export function parseTempo(s: string): number | null {
   return t.split(":").map(Number).reduce((a, x) => a * 60 + x, 0);
 }
 export const fmtTempo = (n: number) => { const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = Math.floor(n % 60); return (h ? `${h}:${String(m).padStart(2, "0")}` : `${m}`) + `:${String(s).padStart(2, "0")}`; };
+
+/** Título legível a partir de um endereço (ex.: «corazon heart» a partir do slug do Sketchfab). */
+export function tituloDeUrl(url: string): string {
+  try {
+    const u = new URL(url); const seg = u.pathname.split("/").filter(Boolean).pop() ?? "";
+    const limpo = decodeURIComponent(seg).replace(/\.(glb|gltf|html?)$/i, "").replace(/-?[0-9a-f]{32}$/i, "").replace(/[-_]+/g, " ").trim();
+    return (limpo || u.hostname.replace(/^www\./, "")).slice(0, 80);
+  } catch { return url.slice(0, 80); }
+}
