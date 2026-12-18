@@ -239,3 +239,21 @@ a.src { color: var(--cyan); }
 .sim-stage label.btn, .content.stage label.btn, label.btn, .btn { color: #012; }
 input[type="file"]::file-selector-button { background: var(--cyan); color: #012; font-weight: 600; border: 0; border-radius: 8px; padding: 7px 14px; margin-right: 10px; cursor: pointer; }
 input[type="file"] { color: var(--text); }
+
+/* ===== Início (v2): imagem inteira, hexágonos à esquerda, título em baixo ===== */
+.content.home-content { padding: 0; }
+.hm { position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden;
+  background: linear-gradient(rgba(2,6,16,.18), rgba(2,6,16,.18)), url("./home.webp") right center / cover no-repeat, #030a1c; --hw: clamp(104px, min(12vw, 19vh), 175px); }
+.hm-hexes { position: absolute; left: clamp(12px, 3vw, 56px); top: 44%; transform: translateY(-50%); display: flex; flex-direction: column; filter: drop-shadow(0 0 1.5px rgba(255,150,100,.95)); }
+.hm-row { display: flex; gap: 3px; margin-top: calc(var(--hw) * -0.2887 + 3px); }
+.hm-row:first-child { margin-top: 0; }
+.hm-row.odd { margin-left: calc(var(--hw) / 2 + 1.5px); }
+.hm-hex { width: var(--hw); height: calc(var(--hw) * 1.1547); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); border: 0; padding: 0; cursor: pointer; color: #fff;
+  background: linear-gradient(150deg, rgba(40,80,140,.82), rgba(8,22,56,.92)); transition: filter .2s, background .2s; }
+.hm-hex:hover, .hm-hex:focus-visible { background: linear-gradient(150deg, rgba(255,140,80,.55), rgba(30,60,120,.92)); filter: brightness(1.2); outline: none; }
+.hm-hex span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 100%; padding: 0 12%; text-align: center; }
+.hm-hex b { font-size: clamp(.58rem, .85vw, .8rem); letter-spacing: .05em; text-transform: uppercase; line-height: 1.15; }
+.hm-hex small { font-size: clamp(.5rem, .62vw, .66rem); opacity: .75; line-height: 1.2; }
+.hm-title { position: absolute; left: clamp(12px, 3vw, 56px); bottom: clamp(6px, 2.5vh, 30px); margin: 0; white-space: nowrap; font-size: clamp(2rem, min(6vw, 9vh), 5rem); letter-spacing: .08em; font-weight: 800; color: rgba(255,255,255,.42); text-shadow: 0 0 30px rgba(0,0,0,.5); pointer-events: none; }
+.hm-title span { font-weight: 300; color: rgba(255,255,255,.6); }
+@media (max-width: 700px) { .hm { --hw: 27vw; background-position: 70% center; } .hm-hexes { top: 8px; transform: none; } .hm-hex small { display: none; } .hm-hex b { font-size: .5rem; } .hm-title { font-size: 2.1rem; } }
