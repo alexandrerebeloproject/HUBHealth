@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { tituloDeUrl, youtubeId, vimeoId, sketchfabUid, classificarLink, urlEmbed, parseTempo, fmtTempo } from "../itens";
+import { nomeVisivel, tituloDeUrl, youtubeId, vimeoId, sketchfabUid, classificarLink, urlEmbed, parseTempo, fmtTempo } from "../itens";
 import { adicionar, listar, atualizar, filtrar, normEtiquetas } from "../store";
 import { TEMAS, linkSketchfab } from "../sugestoes";
 
@@ -29,6 +29,11 @@ describe("links", () => {
     expect(classificarLink("https://skfb.ly/6TKtD")).toEqual({ tipo: "video", origem: "link", ref: "https://skfb.ly/6TKtD" });
     expect(tituloDeUrl("https://sketchfab.com/3d-models/corazon-heart-f856dc65ada744e784b7d12ffe911fea")).toBe("corazon heart");
     expect(tituloDeUrl("https://www.msdmanuals.com/pt/casa/multimedia/3dmodel/sistema-cardiovascular")).toBe("sistema cardiovascular");
+  });
+  it("nomeVisivel limpa títulos que são endereços", () => {
+    expect(nomeVisivel("sketchfab.com/3d-models/corazon-heart-f856dc65ada744e784b7d12ffe911fea")).toBe("corazon heart");
+    expect(nomeVisivel("Coração em 3D")).toBe("Coração em 3D");
+    expect(nomeVisivel("ECG 12 derivações / básico")).toBe("ECG 12 derivações / básico");
   });
   it("tempos", () => { expect(parseTempo("1:15")).toBe(75); expect(parseTempo("1:02:03")).toBe(3723); expect(parseTempo("x")).toBeNull(); expect(fmtTempo(75)).toBe("1:15"); expect(fmtTempo(3723)).toBe("1:02:03"); });
 });

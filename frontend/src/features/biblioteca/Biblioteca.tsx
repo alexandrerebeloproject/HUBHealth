@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ItemMedia, Tipo, classificarLink, tituloDeUrl } from "../../media/itens";
-import { adicionar, filtrar, guardarBlob, listar } from "../../media/store";
+import { ItemMedia, Tipo, classificarLink, nomeVisivel, tituloDeUrl } from "../../media/itens";
+import { adicionar, atualizar, filtrar, guardarBlob, listar } from "../../media/store";
 import { TEMAS, linkNih3d, linkSketchfab, linkYoutube } from "../../media/sugestoes";
 import { loadSettings } from "../../api/client";
 import { searchAll } from "../../sources";
@@ -19,6 +19,7 @@ function useItens() {
 function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void }) {
   const itens = useItens(); const [q, setQ] = useState(""); const [tag, setTag] = useState("");
   const [link, setLink] = useState(""); const [msg, setMsg] = useState("");
+  const [edit, setEdit] = useState("");
   const [pesq, setPesq] = useState(""); const [res, setRes] = useState<SourceItem[]>([]); const [busy, setBusy] = useState(false);
   const todas = useMemo(() => [...new Set(itens.filter((x) => x.tipo === tipo).flatMap((x) => x.etiquetas))].sort(), [itens, tipo]);
   const lista = filtrar(itens, tipo, q, tag);
@@ -72,12 +73,17 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
         {lista.length === 0 && <p className="hint">Ainda não há {tipo === "video" ? "vídeos" : "modelos"} guardados. Veja a aba «Sugestões» para começar por anatomia, fisiologia ou intervenções cardíacas.</p>}
         <div className="sim-grid" style={{ marginTop: 12 }}>
           {lista.map((x) => (
-            <button key={x.id} className="sim-card glass m-brady" style={{ minHeight: 120 }} onClick={() => onAbrir(x.id)}>
-              <span className="sim-tag">{x.origem === "youtube" ? "YOUTUBE" : x.origem === "vimeo" ? "VIMEO" : x.origem === "sketchfab" ? "SKETCHFAB" : x.origem === "glb" ? "3D LOCAL" : x.origem === "ficheiro" ? "LOCAL" : "LINK"}{x.visto ? " · ✔" : ""}</span>
-              <b>{x.titulo}</b>
-              <small>{x.etiquetas.join(" · ") || "sem etiquetas"}</small>
-              <i>ABRIR ▸</i>
-            </button>
+            <div key={x.id} className="mi">
+              <button className="sim-card glass m-brady" style={{ minHeight: 120, width: "100%" }} onClick={() => onAbrir(x.id)}>
+                <span className="sim-tag">{x.origem === "youtube" ? "YOUTUBE" : x.origem === "vimeo" ? "VIMEO" : x.origem === "sketchfab" ? "SKETCHFAB" : x.origem === "glb" ? "3D LOCAL" : x.origem === "ficheiro" ? "LOCAL" : "LINK"}{x.visto ? " · ✔" : ""}</span>
+                <b>{nomeVisivel(x.titulo)}</b>
+                <small>{x.etiquetas.join(" · ") || "sem etiquetas"}</small>
+                <i>ABRIR ▸</i>
+              </button>
+              {edit === x.id
+                ? <span className="mi-edit"><input autoFocus aria-label="Novo nome" defaultValue={nomeVisivel(x.titulo)} onKeyDown={(e) => { if (e.key === "Enter") { atualizar(x.id, { titulo: (e.target as HTMLInputElement).value.trim() || x.titulo }); setEdit(""); } if (e.key === "Escape") setEdit(""); }} onBlur={(e) => { atualizar(x.id, { titulo: e.target.value.trim() || x.titulo }); setEdit(""); }} /></span>
+                : <button className="btn mi-ren" onClick={() => setEdit(x.id)}>✎ Mudar nome</button>}
+            </div>
           ))}
         </div>
       </div>
