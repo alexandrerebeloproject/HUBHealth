@@ -1,4 +1,4 @@
-export type SectionId = "home" | "geral" | "cardio" | "dialise" | "simulacao" | "casos" | "memoria" | "fontes" | "definicoes";
+export type SectionId = "home" | "geral" | "cardio" | "dialise" | "simulacao" | "casos" | "memoria" | "biblioteca" | "fontes" | "definicoes";
 
 export const MAIN_TABS: { id: SectionId; label: string; desc: string }[] = [
   { id: "geral", label: "Consulta Geral", desc: "Medicina e Enfermagem" },
@@ -10,6 +10,7 @@ export const MAIN_TABS: { id: SectionId; label: string; desc: string }[] = [
 export const CROSS_TABS: { id: SectionId; label: string }[] = [
   { id: "casos", label: "Casos" },
   { id: "memoria", label: "Memória" },
+  { id: "biblioteca", label: "Biblioteca 3D & Vídeos" },
   { id: "fontes", label: "Fontes & Pasta Local" },
   { id: "definicoes", label: "Definições" },
 ];

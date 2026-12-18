@@ -4,10 +4,11 @@ const TILES: { id: SectionId; label: string; desc: string }[] = [
   ...MAIN_TABS,
   { id: "casos", label: "Casos", desc: "Casos guardados" },
   { id: "memoria", label: "Memória", desc: "Notas e exportação" },
+  { id: "biblioteca", label: "Biblioteca 3D & Vídeos", desc: "Anatomia, fisiologia, intervenções" },
   { id: "fontes", label: "Fontes & Pasta Local", desc: "Biblioteca e fontes" },
   { id: "definicoes", label: "Definições", desc: "IA, chaves e pasta" },
 ];
-const ROWS = [TILES.slice(0, 2), TILES.slice(2, 4), TILES.slice(4, 6), TILES.slice(6, 8)];
+const ROWS = [TILES.slice(0, 2), TILES.slice(2, 4), TILES.slice(4, 6), TILES.slice(6, 8), TILES.slice(8)];
 
 export default function Home({ onGo }: { onGo: (s: SectionId) => void }) {
   return (

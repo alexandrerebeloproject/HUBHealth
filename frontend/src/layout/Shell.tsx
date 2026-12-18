@@ -4,6 +4,7 @@ import Memoria from "../features/memoria/Memoria";
 import Simulacao from "../features/simulacao/Simulacao";
 import FerramentasCardio from "../features/caso/FerramentasCardio";
 import { GERAL_SUBTABS, CARDIO_SUBTABS, CROSS_TABS, MAIN_TABS, SectionId } from "./nav";
+import Biblioteca from "../features/biblioteca/Biblioteca";
 import Home from "../features/home/Home";
 import Definicoes from "../features/definicoes/Definicoes";
 import Chat from "../features/chat/Chat";
@@ -60,6 +61,7 @@ export default function Shell() {
             {section === "fontes" && <Fontes />}
             {section === "casos" && <Casos />}
             {section === "memoria" && <Memoria />}
+            {section === "biblioteca" && <Biblioteca />}
           </main>
           <footer className="disclaimer">
             Apoio ao raciocínio clínico; não substitui julgamento profissional nem protocolos da instituição.

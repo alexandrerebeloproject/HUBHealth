@@ -5,7 +5,7 @@ Assistente de raciocínio clínico **100 % no browser** (Vite + React + TypeScri
 > ⚠️ **Aviso clínico:** ferramenta de **apoio ao raciocínio e à formação**. Não substitui o julgamento clínico, protocolos institucionais nem as guidelines oficiais. Verifique sempre as fontes citadas. A leitura assistida de ECG/imagens exige a sua confirmação. **Não introduza dados identificáveis de doentes** (use casos anonimizados/fictícios).
 
 ## Estado
-Fases 1–11 concluídas: chat com RAG e citações, fontes externas (PubMed, PMC, ClinicalTrials, Semantic Scholar, OpenAlex, YouTube), análise de casos (15 secções + verificador), calculadoras gerais/cardiologia/diálise, análise de ficheiros (ECG, relatórios), simulador de PCR alinhado com ERC 2025, memória, casos semelhantes, grafo, ideias de investigação e exportação (Markdown, PDF, BibTeX, RIS).
+Fases 1–11 concluídas, mais Quiz e Biblioteca multimédia: chat com RAG e citações, fontes externas (PubMed, PMC, ClinicalTrials, Semantic Scholar, OpenAlex, YouTube), análise de casos (15 secções + verificador), calculadoras gerais/cardiologia/diálise, análise de ficheiros (ECG, relatórios), simulador de PCR alinhado com ERC 2025, memória, casos semelhantes, grafo, ideias de investigação e exportação (Markdown, PDF, BibTeX, RIS).
 
 ## Usar
 1. Abra **https://alexandrerebeloproject.github.io/HUBHealth/** no **Chrome** (ou Edge).
@@ -23,6 +23,9 @@ O modo **Automático** usa Gemini e passa para o Ollama em caso de falha/limite.
 
 ### Pasta de artigos
 *Definições → Escolher pasta* (ex.: `D:\Alex\Biblioteca Clínica`). Acesso **só de leitura** via File System Access API (Chrome/Edge); o browser pode pedir para renovar a permissão a cada sessão. Indexe e ative/desative fontes na aba *Fontes*. Guidelines com direitos de autor só são usadas a partir da sua própria pasta.
+
+## Biblioteca 3D & Vídeos
+Área para guardar modelos 3D e vídeos educativos (anatomia, fisiologia, intervenções cardíacas). Aceita links do YouTube/Vimeo, modelos do Sketchfab, ficheiros `.glb`/`.gltf` e vídeos do seu computador (ficam só neste browser). Permite etiquetas, notas, atribuição/licença e marcadores de tempo. A aba *Sugestões* abre pesquisas em catálogos abertos (Sketchfab, NIH 3D, YouTube); a app não inclui nem copia conteúdo de terceiros — confirme sempre a licença. Os vídeos incorporados usam `youtube-nocookie.com`.
 
 ## Privacidade e segurança
 - Sem backend, **sem telemetria/analytics**. Dados (casos, notas, sessões, índice) ficam no browser (localStorage/IndexedDB).
