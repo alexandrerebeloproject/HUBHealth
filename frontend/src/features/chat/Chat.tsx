@@ -12,6 +12,7 @@ import { listNotas, usarMemoria } from "../../memoria/store";
 import { usePasteFiles } from "../../lib/paste";
 import { ACCEPT, dataUrl, fileToAttachment, totalOk } from "../../lib/files";
 import { Attachment } from "../../llm/types";
+import Markdown from "../../lib/Markdown";
 import CaseView from "./CaseView";
 import ActivityLog from "./ActivityLog";
 import { ActEvent, createLog } from "../../brain/activity";
@@ -168,7 +169,7 @@ export default function Chat({ profileId }: { profileId: string }) {
         <div className="chat-msgs">
           {conv.messages.length === 0 && <p className="hint">{profile.titulo}: escreva uma pergunta ou um caso fictício/desidentificado.</p>}
           {conv.messages.map((m, i) => (
-            <div key={i} className={`msg ${m.role}`}>{m.caso ? <CaseView r={m.caso} /> : (m.content || (busy ? "…" : ""))}
+            <div key={i} className={`msg ${m.role}`}>{m.caso ? <CaseView r={m.caso} /> : m.role === "assistant" && m.content ? <Markdown text={m.content} onCite={m.sources?.length ? (n) => { const s = m.sources!.find((x) => x.n === n); if (s) (s.url ? Promise.resolve(void window.open(s.url, "_blank", "noopener")) : openCitation(s.path, s.page)).catch((e) => setError({ text: String(e.message ?? e), canFallback: false })); } : undefined} /> : (m.content || (busy ? "…" : ""))}
               {((m as any).anexos?.length > 0 || (m.attachments?.length ?? 0) > 0) && <div className="hint">📎 {((m as any).anexos ?? m.attachments?.map((a: any) => a.name)).join(", ")}</div>}
               {m.log && m.log.length > 0 && <ActivityLog events={m.log} live={false} />}
               {!m.caso && m.sources && m.sources.length > 0 && m.content && (
