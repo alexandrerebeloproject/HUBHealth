@@ -35,6 +35,13 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
   useEffect(() => {
     if (s?.fim && d && !guardado.current) { guardado.current = true; guardarSessao({ data: Date.now(), cenario: s.sc.titulo, pontos: d.pontos, resultado: d.resultado, fracao: s.sc.pulso ? null : fracaoTotal(s), tempoCompressao: s.cprFirst, tempoChoque: s.primeiroChoque, erros: s.erros.length, duracao: Math.round(s.t), equipa: equipa.trim() || undefined, closedLoop: temEquipa(eq) ? pontuacaoEquipa(eq) : undefined, codigos: [...new Set(s.erros)] }); }
   }, [s?.fim]);
+  // Ajusta a altura do treino ao espaço visível (sem scroll da página em ecrãs de computador).
+  const caixa = useRef<HTMLDivElement>(null); const ativa = !!s;
+  useEffect(() => {
+    const el = caixa.current; if (!el) return; const sc = el.closest(".content"); sc?.scrollTo({ top: 0 });
+    const medir = () => { const r = el.getBoundingClientRect(); const fundo = sc ? sc.getBoundingClientRect().bottom - parseFloat(getComputedStyle(sc).paddingBottom || "0") : window.innerHeight; el.style.setProperty("--treino-h", `${Math.max(420, Math.floor(fundo - r.top - (sc?.scrollTop ?? 0)))}px`); };
+    medir(); window.addEventListener("resize", medir); return () => window.removeEventListener("resize", medir);
+  }, [ativa]);
   const logRef = useRef<HTMLDivElement>(null); useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [s?.ev.length]);
 
   if (!s) return (
@@ -71,8 +78,8 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
   const fimTexto = s.fim === "ROSC" ? "ROSC" : s.fim === "estavel" ? "Doente estabilizado" : "Fim da sessão";
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <div className="card" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+    <div className="treino" ref={caixa}>
+      <div className="card treino-barra">
         <strong>{s.sc.titulo}</strong><span className="badge">⏱ {mmss(s.t)}</span>{P && PD && <span className="badge" title="Doses calculadas por peso (ERC PLS)">🧸 {P.idade} · {P.peso} kg · choque {PD.energia} J · adrenalina {PD.adrenalina} µg</span>}
         {ciclo !== null && <span className={`badge ${devePesquisarRitmo(s) ? "err" : "ok"}`} role="status">{devePesquisarRitmo(s) ? "Ciclo de 2 min completo: ANALISAR RITMO" : `Próxima análise em ${mmss(ciclo)}`}</span>}
         {par && <span className="badge warn">Compressões {s.cpr ? "ativas" : "PARADAS"}</span>}
@@ -88,9 +95,16 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
         <div className="eq-check">{CHECKLIST.map((c) => <label key={c.id}><input type="checkbox" checked={!!eq.check[c.id]} onChange={(e) => setEq({ ...eq, check: { ...eq.check, [c.id]: e.target.checked } })} /> {c.txt}</label>)}</div>
         <label className="eq-notas">Observações do formador<textarea rows={2} value={eq.notas} onChange={(e) => setEq({ ...eq, notas: e.target.value })} /></label>
       </details>
+      <div className="treino-corpo">
+      <div className="treino-esq">
       <Monitor rhythm={s.rhythm} cpr={s.cpr} ligado={ligado} v={v} />
+      <div className="card treino-registo"><strong>Registo</strong>
+        <div ref={logRef} className="treino-log" aria-live="polite">
+          {s.ev.map((e, i) => <div key={i} style={{ color: e.tipo === "erro" ? "#ff8a80" : e.tipo === "aviso" ? "#ffd180" : e.tipo === "ok" ? "#9be7a0" : undefined }}>{mmss(e.t)} · {e.texto}</div>)}</div></div>
+      </div>
+      <div className="treino-dir">
       {!s.fim && (
-        <div className="card" style={{ display: "grid", gap: 10 }}>
+        <div className="card treino-acoes">
           {modo === "sbv" && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
             <B a={{ a: "seguranca" }}>1. Segurança</B><B a={{ a: "estimular" }}>2. Estimular</B><B a={{ a: "via_aerea" }}>3. Abrir via aérea</B><B a={{ a: "respiracao" }}>4. Ver respiração (10 s)</B>{P && <B a={{ a: "resgate" }}>5 insuflações iniciais</B>}
             <B a={{ a: "ligar112" }}>5. Ligar 112</B><B a={{ a: "pedir_dae" }}>6. Pedir DAE</B><B a={{ a: "dae_ligar" }}>Ligar DAE + pás</B></div>}
@@ -102,7 +116,7 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
             {(modo === "sav" || modo === "sbv") && <B a={{ a: "pulso" }}>Pesquisar pulso (10 s)</B>}
           </div>
           <div className="tabs" style={{ padding: 0, flexWrap: "wrap", alignItems: "center" }}>
-            <strong style={{ fontSize: ".85rem" }}>Desfibrilhador</strong>
+            <strong className="treino-grp">Desfibrilhador</strong>
             <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" }} aria-label="Energia" value={energia} onChange={(e) => setEnergia(Number(e.target.value))}>{energias.map((e) => <option key={e} value={e}>{e} J{P ? ` (${(e / P.peso).toFixed(1).replace(".", ",").replace(",0", "")} J/kg)` : ""}</option>)}</select>
             <label className="hint"><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> Sync</label>
             <B a={{ a: "carregar", energia }}>Carregar</B><B a={{ a: "afastar" }}>«Afastem-se!»</B>{modo === "sav" && <B a={{ a: "pads_ap" }}>Pás ântero-posteriores</B>}<B a={{ a: "choque", sync }} off={s.carga === null}>{`⚡ Choque${s.carga !== null ? ` (${s.carga} J)` : ""}`}</B>
@@ -114,9 +128,6 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
             {(Object.keys(CAUSAS) as Cause[]).map((c) => <button key={c} className="btn" disabled={s.causasTratadas.includes(c)} title={CAUSAS[c].pista} onClick={() => go({ a: "causa", causa: c })}>{CAUSAS[c].nome}</button>)}</div></details>}
         </div>
       )}
-      <div className="card"><strong>Registo</strong>
-        <div ref={logRef} style={{ maxHeight: 220, overflow: "auto", fontSize: ".85rem", marginTop: 6 }} aria-live="polite">
-          {s.ev.map((e, i) => <div key={i} style={{ color: e.tipo === "erro" ? "#ff8a80" : e.tipo === "aviso" ? "#ffd180" : e.tipo === "ok" ? "#9be7a0" : undefined }}>{mmss(e.t)} · {e.texto}</div>)}</div></div>
       {s.fim === "ROSC" && (
         <div className="card"><strong>Cuidados pós-reanimação</strong><p className="hint">Assinale o que faria (não termina a sessão; conta para o debriefing).</p>
           <div className="form" style={{ maxWidth: "none" }}>{POSROSC_ITENS.map((i) => <label key={i} className="hint" style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={s.posRosc.includes(i)} onChange={() => go({ a: "posrosc", item: i })} /> {POS[i]}</label>)}</div></div>
@@ -140,6 +151,8 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
           <button className="btn" onClick={() => setS(null)}>Novo cenário</button>
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 }
