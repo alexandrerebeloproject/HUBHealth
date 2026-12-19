@@ -18,6 +18,20 @@ import ActivityLog from "./ActivityLog";
 import { ActEvent, createLog } from "../../brain/activity";
 import { callLLM } from "../../brain/llm";
 import { Conversation, SourceRef, saveSettings, deleteConversation, listConversations, loadSettings, saveConversation } from "../../lib/store";
+import { usePedido } from "../../lib/pedido";
+import { conversaParaMd, ordenarFiltrar } from "../../lib/conversaMd";
+import { baixar, nomeFicheiro } from "../../lib/baixar";
+import { imprimir } from "../../memoria/pdf";
+
+/** Sugestões para começar, por perfil (só preenchem a caixa de texto). */
+const SUGESTOES: Record<string, string[]> = {
+  geral: ["Abordagem inicial a um doente com dispneia aguda no SU", "Diagnóstico diferencial de hiponatremia em idoso polimedicado", "Prevenção de quedas e úlceras por pressão em internamento", "Interpretação de gasometria: pH 7,28, pCO2 58, HCO3 26"],
+  dialise: ["Hipotensão intradialítica: causas e intervenções", "Hipercaliémia pré-diálise: abordagem", "Sinais de peritonite em diálise peritoneal", "Disfunção de cateter venoso central para HD"],
+  "cardio-0": ["Fibrilhação auricular de novo: controlo de frequência vs ritmo", "Critérios para distinguir TV de TSV com aberrância", "Bradicardia sintomática: abordagem", "QT longo induzido por fármacos: o que vigiar"],
+  "cardio-1": ["Indicações para estudo eletrofisiológico", "Cuidados de enfermagem pós-ablação", "Mapeamento de via acessória: conceitos-chave", "Complicações de EEF e como as reconhecer"],
+  "cardio-2": ["Cuidados pós-cateterismo por via radial vs femoral", "Prevenção de nefropatia de contraste", "Interpretação de pressões no cateterismo direito", "Choque cardiogénico: classificação SCAI e suporte"],
+  "cardio-3": ["Monitorização do doente pós-EAM na UCIC", "Insuficiência cardíaca aguda: abordagem inicial", "Desmame de suporte inotrópico", "Sinais de tamponamento cardíaco"],
+};
 
 const REASONS: Record<string, string> = {
   MAX_TOKENS: "A resposta atingiu o limite de tamanho do modelo e ficou incompleta.",
@@ -50,6 +64,7 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [anexMsg, setAnexMsg] = useState("");
   const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
+  const [filtro, setFiltro] = useState(""); const [ren, setRen] = useState<{ id: string; t: string } | null>(null); const [copiado, setCopiado] = useState(-1);
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -57,6 +72,21 @@ export default function Chat({ profileId }: { profileId: string }) {
   const refresh = () => listConversations(profileId).then(setList).catch(() => {});
   useEffect(() => { setConv(newConv(profileId)); setError(null); refresh(); return () => abort.current?.abort(); }, [profileId]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [conv.messages]);
+  usePedido("conversa", (id) => { listConversations(profileId).then((l) => { const c = l.find((x) => x.id === id); if (c) { setConv(c); setError(null); } }).catch(() => {}); });
+  useEffect(() => { if (!busy) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") abort.current?.abort(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [busy]);
+  const guardarMeta = async (c: Conversation) => { await saveConversation(c).catch(() => {}); if (c.id === conv.id) setConv((x) => ({ ...x, title: c.title, pinned: c.pinned })); refresh(); };
+  const copiar = (i: number, t: string) => navigator.clipboard?.writeText(t).then(() => { setCopiado(i); setTimeout(() => setCopiado(-1), 1500); }).catch(() => setError({ text: "Não foi possível copiar (o navegador bloqueou o acesso à área de transferência).", canFallback: false }));
+  const ultimaResp = conv.messages.length - 1;
+  function regenerar() {
+    const m = conv.messages; if (busy || !m.length || m[m.length - 1].role !== "assistant") return;
+    const c = { ...conv, messages: m.slice(0, -1) }; if (m[m.length - 1].caso) runCaso(c); else run(c);
+  }
+  function editarUltima() {
+    const m = conv.messages; let i = m.length - 1; while (i >= 0 && m[i].role !== "user") i--; if (i < 0 || busy) return;
+    setInput(m[i].content); setConv({ ...conv, messages: m.slice(0, i) }); setError(null); setNotice("");
+  }
+  const exportarMd = () => baixar(`${nomeFicheiro(conv.title)}.md`, conversaParaMd(conv, profile.titulo), "text/markdown");
+  const exportarPdf = () => { try { imprimir(conv.title, conversaParaMd(conv, profile.titulo)); } catch (e: any) { setError({ text: e.message, canFallback: false }); } };
 
   async function run(c: Conversation, forceOllama = false) {
     setBusy(true); setError(null); setNotice("");
@@ -158,19 +188,40 @@ export default function Chat({ profileId }: { profileId: string }) {
     <div className="chat">
       <aside className="chat-list card">
         <button className="btn" onClick={() => { setConv(newConv(profileId)); setError(null); }}>+ Nova conversa</button>
-        {list.map((c) => (
+        {list.length > 3 && <input className="search chat-filtro" type="search" value={filtro} placeholder="Procurar conversas…" aria-label="Procurar conversas" onChange={(e) => setFiltro(e.target.value)} />}
+        {ordenarFiltrar(list, filtro).map((c) => (
           <div key={c.id} className={`chat-item ${c.id === conv.id ? "active" : ""}`}>
-            <button onClick={() => { setConv(c); setError(null); }}>{c.title}</button>
-            <button aria-label="Apagar" onClick={async () => { await deleteConversation(c.id); if (c.id === conv.id) setConv(newConv(profileId)); refresh(); }}>×</button>
+            {ren?.id === c.id
+              ? <input className="search" autoFocus value={ren.t} aria-label="Novo nome" onChange={(e) => setRen({ id: c.id, t: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === "Enter" && ren.t.trim()) { guardarMeta({ ...c, title: ren.t.trim() }); setRen(null); } if (e.key === "Escape") setRen(null); }}
+                  onBlur={() => { if (ren.t.trim()) guardarMeta({ ...c, title: ren.t.trim() }); setRen(null); }} />
+              : <button onClick={() => { setConv(c); setError(null); }} title={c.title}>{c.pinned ? "📌 " : ""}{c.title}</button>}
+            <button className="ci-acao" aria-label={c.pinned ? "Desafixar" : "Fixar no topo"} title={c.pinned ? "Desafixar" : "Fixar no topo"} onClick={() => guardarMeta({ ...c, pinned: !c.pinned })}>{c.pinned ? "◉" : "○"}</button>
+            <button className="ci-acao" aria-label="Mudar o nome" title="Mudar o nome" onClick={() => setRen({ id: c.id, t: c.title })}>✎</button>
+            <button className="ci-acao" aria-label="Apagar" title="Apagar" onClick={async () => { if (!window.confirm(`Apagar a conversa «${c.title}»?`)) return; await deleteConversation(c.id); if (c.id === conv.id) setConv(newConv(profileId)); refresh(); }}>×</button>
           </div>
         ))}
+        {filtro && !ordenarFiltrar(list, filtro).length && <span className="hint">Sem resultados.</span>}
       </aside>
       <section className="chat-main card">
         <div className="chat-msgs">
-          {conv.messages.length === 0 && <p className="hint">{profile.titulo}: escreva uma pergunta ou um caso fictício/desidentificado.</p>}
+          {conv.messages.length === 0 && (
+            <div className="chat-vazio">
+              <p className="hint">{profile.titulo}: escreva uma pergunta ou um caso fictício/desidentificado. Experimente:</p>
+              <div className="sug">{(SUGESTOES[profileId] ?? SUGESTOES.geral).map((t) => <button key={t} className="sug-chip" onClick={() => setInput(t)}>{t}</button>)}</div>
+            </div>
+          )}
+          {conv.messages.length > 1 && !busy && <div className="chat-topo"><button className="ci-btn" onClick={exportarMd} title="Descarregar a conversa em Markdown">⬇ Markdown</button><button className="ci-btn" onClick={exportarPdf} title="Abrir versão para imprimir / guardar em PDF">🖨 PDF</button></div>}
           {conv.messages.map((m, i) => (
             <div key={i} className={`msg ${m.role}`}>{m.caso ? <CaseView r={m.caso} /> : m.role === "assistant" && m.content ? <Markdown text={m.content} onCite={m.sources?.length ? (n) => { const s = m.sources!.find((x) => x.n === n); if (s) (s.url ? Promise.resolve(void window.open(s.url, "_blank", "noopener")) : openCitation(s.path, s.page)).catch((e) => setError({ text: String(e.message ?? e), canFallback: false })); } : undefined} /> : (m.content || (busy ? "…" : ""))}
               {((m as any).anexos?.length > 0 || (m.attachments?.length ?? 0) > 0) && <div className="hint">📎 {((m as any).anexos ?? m.attachments?.map((a: any) => a.name)).join(", ")}</div>}
+              {m.content && !busy && (
+                <div className="msg-acoes">
+                  <button className="ci-btn" onClick={() => copiar(i, m.content)} title="Copiar texto">{copiado === i ? "✓ Copiado" : "⧉ Copiar"}</button>
+                  {m.role === "assistant" && i === ultimaResp && <button className="ci-btn" onClick={regenerar} title="Pedir de novo a resposta">↻ Regenerar</button>}
+                  {m.role === "user" && (i === ultimaResp || i === ultimaResp - 1) && <button className="ci-btn" onClick={editarUltima} title="Editar e reenviar esta pergunta">✎ Editar</button>}
+                </div>
+              )}
               {m.log && m.log.length > 0 && <ActivityLog events={m.log} live={false} />}
               {!m.caso && m.sources && m.sources.length > 0 && m.content && (
                 <div className="sources">
@@ -201,10 +252,10 @@ export default function Chat({ profileId }: { profileId: string }) {
         {anexMsg && <span className="badge err" role="alert">{anexMsg}</span>}
         <div className="chat-input">
           <label className="btn" style={{ cursor: "pointer" }} title="Anexar imagem ou PDF (desidentificado)">📎<input type="file" hidden multiple accept={ACCEPT} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
-          <textarea value={input} rows={3} placeholder="Escreva aqui… (Enter envia, Shift+Enter nova linha) · Ctrl+V cola um print" disabled={busy}
+          <textarea value={input} rows={3} placeholder={window.innerWidth < 700 ? "Escreva aqui…" : "Escreva aqui… (Enter envia, Shift+Enter nova linha, Esc para) · Ctrl+V cola um print"} disabled={busy}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-          {busy ? <button className="btn" onClick={() => abort.current?.abort()}>Parar</button> : <button className="btn" onClick={() => send()}>Enviar</button>}
+          {busy ? <button className="btn" onClick={() => abort.current?.abort()} title="Parar (Esc)">Parar</button> : <button className="btn" onClick={() => send()}>Enviar</button>}
         </div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
           <label className="hint">Modo: <select value={modo} onChange={(e) => setModo(e.target.value as "rapida" | "caso")}><option value="rapida">Conversa rápida</option><option value="caso">Caso completo (multidisciplinar)</option></select></label>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { usePedido } from "../../lib/pedido";
 import { callLLM } from "../../brain/llm";
 import { caseToMarkdown } from "../../caso/export";
 import { listAllConversations, loadSettings } from "../../lib/store";
@@ -12,7 +13,7 @@ import { semelhantes } from "../../memoria/similar";
 import { addIdeia, addNota, delIdeia, delNota, Ideia, listIdeias, listNotas, parseTags, setIdeia, setUsarMemoria, usarMemoria } from "../../memoria/store";
 
 const TABS = ["Casos e semelhantes", "Notas", "Relações", "Investigação", "Exportar"];
-const baixar = (nome: string, texto: string, tipo = "text/plain") => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([texto], { type: tipo })); a.download = nome; a.click(); };
+import { baixar } from "../../lib/baixar";
 const useMem = () => { const [, f] = useState(0); useEffect(() => { const h = () => f((x) => x + 1); window.addEventListener("scc-memoria", h); return () => window.removeEventListener("scc-memoria", h); }, []); };
 const sel = { color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" } as const;
 
@@ -155,6 +156,7 @@ function Exportar({ casos }: { casos: CasoRec[] }) {
 
 export default function Memoria() {
   const [tab, setTab] = useState(0); const [casos, setCasos] = useState<CasoRec[]>([]);
+  usePedido("memoria-tab", (t) => setTab(Number(t) || 0));
   useEffect(() => { listAllConversations().then((l) => setCasos(casosDe(l))).catch(() => {}); }, [tab]);
   return (
     <div>

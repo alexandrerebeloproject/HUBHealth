@@ -1,7 +1,7 @@
 name: Publicar no GitHub Pages
 on:
   push:
-    branches: [main, claude/hopeful-ptolemy-4i4ldy]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
