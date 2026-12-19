@@ -22,6 +22,7 @@ import { usePedido } from "../../lib/pedido";
 import { conversaParaMd, ordenarFiltrar } from "../../lib/conversaMd";
 import { baixar, nomeFicheiro } from "../../lib/baixar";
 import { imprimir } from "../../memoria/pdf";
+import { base64ParaBlob, ocrImagem } from "../../lib/ocr";
 
 /** Sugestões para começar, por perfil (só preenchem a caixa de texto). */
 const SUGESTOES: Record<string, string[]> = {
@@ -64,7 +65,16 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [anexMsg, setAnexMsg] = useState("");
   const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
-  const [filtro, setFiltro] = useState(""); const [ren, setRen] = useState<{ id: string; t: string } | null>(null); const [copiado, setCopiado] = useState(-1);
+  const [filtro, setFiltro] = useState(""); const [ren, setRen] = useState<{ id: string; t: string } | null>(null); const [copiado, setCopiado] = useState(-1); const [ocr, setOcr] = useState<{ i: number; p: number; e: string } | null>(null);
+  async function extrairTexto(i: number) {
+    const a = anexos[i]; if (!a || ocr) return; setOcr({ i, p: 0, e: "A iniciar" }); setAnexMsg("");
+    try {
+      const t = await ocrImagem(base64ParaBlob(a.data, a.mime), (p, e) => setOcr({ i, p, e }));
+      if (!t) setAnexMsg("Não foi encontrado texto legível na imagem.");
+      else setInput((x) => `${x ? x + "\n\n" : ""}[Texto extraído por OCR local de «${a.name}» — confirme se está correto]\n${t}`);
+    } catch (e: any) { setAnexMsg(`Não foi possível extrair o texto: ${e?.message ?? e}`); }
+    setOcr(null);
+  }
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -248,7 +258,7 @@ export default function Chat({ profileId }: { profileId: string }) {
           )}
           <div ref={endRef} />
         </div>
-        {anexos.length > 0 && <div className="sources" aria-label="Anexos">{anexos.map((a, i) => <span key={i} className="src">{a.mime.startsWith("image/") ? <img src={dataUrl(a)} alt="" style={{ height: 28, verticalAlign: "middle", borderRadius: 4 }} /> : "PDF"} {a.name.slice(0, 24)} <button style={{ all: "unset", cursor: "pointer" }} aria-label="Remover anexo" onClick={() => setAnexos(anexos.filter((_, k) => k !== i))}>×</button></span>)}</div>}
+        {anexos.length > 0 && <div className="sources" aria-label="Anexos">{anexos.map((a, i) => <span key={i} className="src">{a.mime.startsWith("image/") ? <img src={dataUrl(a)} alt="" style={{ height: 28, verticalAlign: "middle", borderRadius: 4 }} /> : "PDF"} {a.name.slice(0, 24)} {a.mime.startsWith("image/") && <button className="ci-btn" style={{ padding: "1px 6px" }} disabled={!!ocr} title="Extrair o texto da imagem aqui no computador (OCR local, nada é enviado)" onClick={() => extrairTexto(i)}>{ocr?.i === i ? `${ocr.e}… ${Math.round(ocr.p * 100)}%` : "🔤 Texto"}</button>} <button style={{ all: "unset", cursor: "pointer" }} aria-label="Remover anexo" onClick={() => setAnexos(anexos.filter((_, k) => k !== i))}>×</button></span>)}</div>}
         {anexMsg && <span className="badge err" role="alert">{anexMsg}</span>}
         <div className="chat-input">
           <label className="btn" style={{ cursor: "pointer" }} title="Anexar imagem ou PDF (desidentificado)">📎<input type="file" hidden multiple accept={ACCEPT} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
