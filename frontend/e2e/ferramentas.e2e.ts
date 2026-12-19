@@ -43,3 +43,18 @@ test("quiz: participante responde e o organizador regista o resultado", async ({
   await expect(page.getByText("1 resultado(s) novo(s) registado(s).")).toBeVisible();
   await expect(page.locator(".tab-res").first()).toContainText("Ana");
 });
+
+test("árvore de decisão e verificador de fármacos", async ({ page }) => {
+  await page.goto("./#/geral/3");
+  await page.getByRole("tab", { name: /Hipercaliémia/ }).click();
+  await page.getByRole("button", { name: /K⁺ ≥ 6,5/ }).click();
+  await page.getByRole("button", { name: "Sim", exact: true }).click();
+  await expect(page.locator(".dec")).toContainText("Gluconato de cálcio");
+  await page.getByRole("button", { name: /Seguinte/ }).click();
+  await expect(page.locator(".dec")).toContainText("Insulina de ação rápida");
+  await page.goto("./#/geral/4");
+  await page.getByLabel(/Fármacos \(um por linha/).fill("ramipril 5 mg\nespironolactona 25 mg\nibuprofeno");
+  await page.getByLabel(/TFG/).fill("25");
+  await expect(page.locator(".farm-alerta.alto").first()).toBeVisible();
+  await expect(page.locator(".farm")).toContainText("Ajuste renal: AINE");
+});

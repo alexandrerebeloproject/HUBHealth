@@ -18,6 +18,8 @@ const Fontes = lazy(() => import("../features/fontes/Fontes"));
 const NovoCaso = lazy(() => import("../features/caso/NovoCaso"));
 const Calculadoras = lazy(() => import("../features/caso/Calculadora"));
 const Seguranca = lazy(() => import("../features/caso/Seguranca"));
+const Decisao = lazy(() => import("../features/caso/Decisao"));
+const Farmacos = lazy(() => import("../features/caso/Farmacos"));
 const Casos = lazy(() => import("../features/caso/Casos"));
 
 const TODAS = [...MAIN_TABS, ...CROSS_TABS];
@@ -83,7 +85,9 @@ export default function Shell() {
               {section === "geral" && sub === 0 && <Chat key="geral" profileId="geral" />}
               {section === "geral" && sub === 1 && <NovoCaso />}
               {section === "geral" && sub === 2 && <Calculadoras />}
-              {section === "geral" && sub === 3 && <Seguranca />}
+              {section === "geral" && sub === 3 && <Decisao />}
+              {section === "geral" && sub === 4 && <Farmacos />}
+              {section === "geral" && sub === 5 && <Seguranca />}
               {section === "dialise" && <ComFerramentas ferramentas={<FerramentasCardio sub={0} dialise />} chat={<Chat key="dialise" profileId="dialise" />} />}
               {section === "simulacao" && <Simulacao />}
               {section === "cardio" && <ComFerramentas ferramentas={<FerramentasCardio key={sub} sub={sub} />} chat={<Chat key={`cardio-${sub}`} profileId={`cardio-${sub}`} />} />}

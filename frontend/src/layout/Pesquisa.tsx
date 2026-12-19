@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CALCS } from "../calc/calculators";
 import { CARDIO_CALCS } from "../calc/cardio";
 import { DIALISE_CALCS } from "../calc/dialise";
+import { GASO_CALCS } from "../calc/gasometria";
+import { ESTAT_CALCS } from "../calc/estatistica";
 import { listAllConversations } from "../lib/store";
 import { pedirAbrir } from "../lib/pedido";
 import { casosDe } from "../memoria/casos";
@@ -23,7 +25,7 @@ function seccoes(): Entrada[] {
 
 async function construir(): Promise<Entrada[]> {
   const l = seccoes();
-  for (const c of [...CALCS, ...CARDIO_CALCS, ...DIALISE_CALCS]) l.push({ tipo: "Calculadora", titulo: c.nome, texto: c.descricao, detalhe: c.descricao, rota: { section: "geral", sub: 2 }, pedido: ["calc", c.id] });
+  for (const c of [...CALCS, ...CARDIO_CALCS, ...DIALISE_CALCS, ...GASO_CALCS, ...ESTAT_CALCS]) l.push({ tipo: "Calculadora", titulo: c.nome, texto: c.descricao, detalhe: c.descricao, rota: { section: "geral", sub: 2 }, pedido: ["calc", c.id] });
   const convs = await listAllConversations().catch(() => []);
   const casos = new Set(casosDe(convs).map((c) => c.id));
   for (const c of convs) {
