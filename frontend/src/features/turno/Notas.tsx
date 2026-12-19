@@ -4,6 +4,7 @@ import { parseJsonLoose } from "../../brain/schema";
 import { detectIdentifiers, redact } from "../../caso/deidentify";
 import { loadSettings } from "../../lib/store";
 import { addCalculo } from "../caso/rascunho";
+import { BotaoDitado } from "../chat/Extras";
 import { Formato, notaDeJson, notaMd, notaVazia, promptNota, SECOES } from "../../analise/notas";
 
 export default function Notas() {
@@ -29,6 +30,7 @@ export default function Notas() {
       <textarea className="search" rows={5} aria-label="Notas soltas" style={{ width: "100%", boxSizing: "border-box" }} value={livre} placeholder="ex.: 72 anos, DRC 4, em HD 3x/sem. Hoje dispneia e K 6.4, ECG com T apiculadas. Fez gluconato de cálcio e insulina+glicose. Pedir HD urgente, repetir K em 1 h." onChange={(e) => setLivre(e.target.value)} />
       {ids.length > 0 && <p className="badge warn">Possíveis identificadores ({ids.map((i) => i.tipo).join(", ")}) — vão ser substituídos antes do envio.</p>}
       <div className="ev-barra">
+        <BotaoDitado set={(f) => setLivre(f)} disabled={busy} />
         <button className="btn primary" disabled={busy || !livre.trim()} onClick={organizar}>{busy ? "A organizar…" : `✨ Organizar em ${f}`}</button>
         {busy && <button className="btn" onClick={() => ac.current?.abort()}>Parar</button>}
         {msg && <span className="hint" role="status">{msg}</span>}

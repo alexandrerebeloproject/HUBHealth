@@ -452,3 +452,37 @@ mark[class^="c-"] { background: var(--hl); color: inherit; border-radius: 3px; }
 .comp-barra span.ok { background: #4ade80; }
 .comp-barra i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #e2e8f0; }
 .comp-tab { width: 100%; border-collapse: collapse; } .comp-tab td, .comp-tab th { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; }
+/* Chat: extras */
+.a-gravar { background: rgba(248,113,113,.3) !important; border-color: #f87171 !important; animation: mi-pisca 1.2s infinite; }
+.modelos { position: relative; }
+.modelos-menu { position: absolute; bottom: 110%; left: 0; z-index: 20; width: min(420px, 85vw); max-height: 60vh; overflow: auto; background: rgba(3,18,48,.98); border: 1px solid var(--border); border-radius: 12px; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.modelos-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 0; }
+.modelos-item .calc-nome { text-align: left; }
+.verif { border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; margin-top: 8px; }
+.verif-f { border-left: 3px solid var(--border); padding: 3px 8px; margin: 4px 0; }
+.verif-f summary { cursor: pointer; font-size: .88rem; }
+.verif-f blockquote { margin: 6px 0; font-size: .82rem; opacity: .9; }
+.v-suportada { border-left-color: #4ade80; } .v-parcial { border-left-color: #fbbf24; } .v-fraca { border-left-color: #f87171; } .v-sem-citação { border-left-color: #64748b; }
+.verif-est { font-weight: 600; white-space: nowrap; }
+.selo-antigo { color: var(--amber); }
+.partilha { max-width: 900px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.msg-p.u { border-left: 3px solid var(--cyan); }
+/* Modo turno */
+.turno-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; max-width: 1400px; margin: 0 auto; }
+.turno-grid .card { margin: 0; max-width: none; }
+.turno-nome { font-size: 1.1rem; color: var(--cyan); }
+.turno-tarefas { list-style: none; padding: 0; margin: 6px 0; }
+.turno-tarefas li { display: flex; justify-content: space-between; align-items: center; padding: 2px 0; }
+.turno-tarefas li.feita label { opacity: .5; text-decoration: line-through; }
+.turno-bundles { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.turno-bundle { border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; gap: 2px; font-size: .85rem; margin: 6px 0; }
+.turno-sbar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.turno-sbar label { display: flex; flex-direction: column; font-size: .82rem; }
+.turno-sbar textarea { background: rgba(2,11,31,.7); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px; }
+@media (max-width: 500px) { .turno-grid { grid-template-columns: 1fr; } }
+.hm-painel { position: absolute; right: clamp(12px, 3vw, 48px); bottom: clamp(40px, 8vh, 90px); width: min(300px, 26vw); background: rgba(3,18,48,.62); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 10px 16px; color: #e2e8f0; }
+.hm-painel h3 { margin: 6px 0 4px; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+.hm-painel ul { list-style: none; padding: 0; margin: 0 0 6px; }
+.hm-painel li { padding: 3px 0; font-size: .9rem; }
+.hm-painel a { color: #e2e8f0; text-decoration: none; } .hm-painel a:hover { color: var(--cyan); }
+@media (max-width: 900px) { .hm-painel { display: none; } }

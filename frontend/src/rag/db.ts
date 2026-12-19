@@ -3,7 +3,7 @@ import { Meta } from "./classify";
 export interface DocRec extends Meta {
   id?: number; path: string; size: number; mtime: number; title: string;
   status: "ok" | "sem_texto" | "erro"; error?: string; chunks: number; pages: number | null;
-  enabled?: boolean; customTitle?: boolean;
+  enabled?: boolean; customTitle?: boolean; prioritario?: boolean;
 }
 export interface ChunkRec { id?: number; docId: number; page: number | null; text: string }
 
@@ -32,6 +32,7 @@ export async function putDoc(doc: DocRec, chunks: { page: number | null; text: s
     await removeDoc(old.id);
     // preserva as escolhas do utilizador ao reindexar
     if (old.enabled === false) doc.enabled = false;
+    if (old.prioritario) doc.prioritario = true;
     if (old.customTitle) { doc.title = old.title; doc.customTitle = true; }
   }
   const t = d.transaction(["docs", "chunks"], "readwrite");

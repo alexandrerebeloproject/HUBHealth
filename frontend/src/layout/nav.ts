@@ -22,8 +22,8 @@ export const CARDIO_SUBTABS = ["Arritmologia", "Estudos Eletrofisiológicos", "H
 
 export const GERAL_SUBTABS = ["Chat", "Novo caso", "Calculadoras", "Árvores de decisão", "Fármacos", "Segurança do doente"];
 
-export const FORMACAO_SUBTABS = ["Flashcards", "Casos interativos", "Competências"];
-export const TURNO_SUBTABS = ["Linha temporal", "Notas SOAP/SBAR"];
+export const FORMACAO_SUBTABS = ["Flashcards", "Casos interativos", "Competências", "Pacotes"];
+export const TURNO_SUBTABS = ["Linha temporal", "Notas SOAP/SBAR", "Modo turno"];
 export const EVIDENCIA_SUBTABS = ["Referências", "Leitura crítica", "Comparar estudos", "Revisão sistemática", "Alertas", "Guidelines", "Leitor & destaques"];
 
 /** Secções com sub-separadores (na barra por baixo do topo e nas rotas #/secção/n). */

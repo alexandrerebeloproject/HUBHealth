@@ -21,9 +21,10 @@ export const PROFILES: Record<string, Profile> = {
   simulacao: p("simulacao", "Simulação SAV / SBV / DAE", "Formador de SAV/SBV/DAE segundo as guidelines ERC mais recentes. Explica algoritmos e causas reversíveis (4H/4T), propõe cenários fictícios e faz debriefing socrático. Nunca uses dados de doentes reais."),
 };
 
-export function ragBlock(sources: { n: number; title: string; year: number | null; page: number | null; type: string; text: string }[]): string {
+export function ragBlock(sources: { n: number; title: string; year: number | null; page: number | null; type: string; text: string; protocolo?: boolean }[]): string {
   if (!sources.length) return "\n\nNão foram encontradas fontes relevantes na biblioteca local do utilizador. Se responderes, diz explicitamente que não há suporte nas fontes locais e que te baseias em conhecimento geral.";
   return "\n\nFONTES RECUPERADAS (únicas fontes citáveis; as de tipo externo vêm de bases bibliográficas e só o resumo foi lido):\n" +
-    sources.map((s) => `[F${s.n}] ${s.title}${s.year ? ` (${s.year})` : ""}${s.page ? `, p.${s.page}` : ""} — ${s.type}\n"""${s.text.slice(0, 2400)}"""`).join("\n\n") +
-    "\n\nRegras de citação: cita APENAS com [F1], [F2]… as fontes acima, logo após a afirmação que suportam. Não inventes outras referências nem números de página. Afirmações que não estejam suportadas pelas fontes acima devem ser marcadas como \"sem suporte nas fontes locais (conhecimento geral)\".";
+    sources.map((s) => `[F${s.n}]${s.protocolo ? " [PROTOCOLO DO SERVIÇO]" : ""} ${s.title}${s.year ? ` (${s.year})` : ""}${s.page ? `, p.${s.page}` : ""} — ${s.type}\n"""${s.text.slice(0, 2400)}"""`).join("\n\n") +
+    "\n\nRegras de citação: cita APENAS com [F1], [F2]… as fontes acima, logo após a afirmação que suportam. Não inventes outras referências nem números de página. Afirmações que não estejam suportadas pelas fontes acima devem ser marcadas como \"sem suporte nas fontes locais (conhecimento geral)\"." +
+    (sources.some((s) => s.protocolo) ? "\n\nAs fontes marcadas [PROTOCOLO DO SERVIÇO] são protocolos locais do utilizador: dá-lhes prioridade na recomendação prática e diz explicitamente \"segundo o protocolo do serviço [Fn]\". Se divergirem de guidelines, mostra a divergência em vez de escolher em silêncio." : "");
 }

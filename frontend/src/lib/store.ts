@@ -104,8 +104,8 @@ export async function countFiles(): Promise<number> {
 
 // ---- Conversas (IndexedDB) ----
 export interface Conversation { id: string; profile: string; title: string; updated: number; pinned?: boolean; messages: Mensagem[] }
-export interface Mensagem { role: "user" | "assistant"; content: string; sources?: SourceRef[]; caso?: any; log?: any[]; attachments?: any[]; anexos?: string[]; provider?: string; modelo?: string; t?: number; segunda?: { provider: string; modelo: string; texto: string; t: number } }
-export interface SourceRef { n: number; title: string; year: number | null; page: number | null; path: string; doi: string | null; type: string; url?: string; origin?: "local" | "externa" }
+export interface Mensagem { role: "user" | "assistant"; content: string; sources?: SourceRef[]; caso?: any; log?: any[]; attachments?: any[]; anexos?: string[]; provider?: string; modelo?: string; t?: number; segunda?: { provider: string; modelo: string; texto: string; t: number }; excertos?: { n: number; texto: string }[] }
+export interface SourceRef { n: number; title: string; year: number | null; page: number | null; path: string; doi: string | null; type: string; url?: string; origin?: "local" | "externa"; protocolo?: boolean }
 
 async function convDb(): Promise<IDBDatabase> {
   return new Promise((res, rej) => {

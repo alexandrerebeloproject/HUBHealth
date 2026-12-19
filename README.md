@@ -33,6 +33,16 @@ O modo **Automático** usa Gemini e passa para o Ollama em caso de falha/limite.
 - Calculadoras com favoritos, pesquisa e histórico; Quiz com perguntas próprias e registo dos resultados (código HHQ1 na mensagem do participante) com estatísticas por questão; simulação pediátrica (doses por peso) e relatório de debriefing em PDF.
 - Quando é publicada uma versão nova, aparece «Há uma versão nova — Atualizar agora».
 
+## Áreas novas
+- **Consulta Geral**: Árvores de decisão (hipercaliemia, hipotensão intradialítica, dor torácica), verificação de Fármacos (doses por TFG, K⁺, QTc, interações), gasometria e estatística (NNT, sensibilidade/especificidade) nas calculadoras. Modelos de pergunta (📋), ditado por voz (🎤), 2.ª opinião, 🔎 verificação de cada frase contra o excerto citado, 🔊 leitura em voz alta e 🔗 partilha por ligação (conteúdo desidentificado dentro do próprio endereço, sem servidor).
+- **Evidência**: referências (BibTeX/RIS, Vancouver/APA), leitura crítica (RoB/GRADE), comparação de estudos, revisão sistemática (estratégia + PRISMA), alertas de literatura, comparação de guidelines e leitor com destaques. Fontes com mais de 5 anos levam ⏳.
+- **Turno & Notas**: linha temporal de análises com alertas (KDIGO, K⁺, Na⁺, Hb, troponina, lactato), notas SOAP/SBAR/ISBAR/DAR e **Modo turno** por cama (tarefas com hora e lembretes locais, bundles de prevenção, passagem SBAR em PDF).
+- **Formação**: flashcards com repetição espaçada, casos interativos (prontos ou gerados pela IA), competências/horas com certificado e **pacotes** para partilhar baralhos, perguntas e casos com colegas.
+- **Simulação**: cenários de AESP (tamponamento, hipercaliemia, TEP, pneumotórax), modo equipa (papéis, closed-loop) e monitor do instrutor noutra janela.
+- **Fontes**: marque documentos como «⭐ protocolo do serviço» para terem prioridade nas respostas.
+- **Página inicial**: painel «Hoje» (flashcards a rever, artigos novos, tarefas do turno, continuar conversas).
+- **Definições › Registo de auditoria**: cada pedido à IA (data, fornecedor, modelo, finalidade, n.º de caracteres; nunca o conteúdo), exportável em CSV.
+
 ## Biblioteca 3D & Vídeos
 Área para guardar modelos 3D e vídeos educativos (anatomia, fisiologia, intervenções cardíacas). Aceita links do YouTube/Vimeo, modelos do Sketchfab, ficheiros `.glb`/`.gltf` e vídeos do seu computador (ficam só neste browser). Permite etiquetas, notas, atribuição/licença e marcadores de tempo. A aba *Sugestões* abre pesquisas em catálogos abertos (Sketchfab, NIH 3D, YouTube); a app não inclui nem copia conteúdo de terceiros — confirme sempre a licença. Os vídeos incorporados usam `youtube-nocookie.com`.
 
@@ -42,12 +52,17 @@ O modo **Automático** usa Gemini e passa para o Ollama em caso de falha/limite.
 - Anexos enviados ao Gemini requerem confirmação de que não contêm dados identificáveis.
 - Texto de PDFs/HTML externo é sempre apresentado como texto (sem `innerHTML`); ligações externas com `rel="noreferrer"`.
 - Não há scraping do Google Scholar (apenas ligações de pesquisa).
+- **Ditado por voz** usa o reconhecimento de fala do Chrome, que envia o áudio para os servidores da Google; a app avisa antes da 1.ª utilização. Não dite dados identificáveis.
+- Ligações de partilha contêm o texto da conversa (com identificadores detetados substituídos): quem tiver a ligação consegue lê-la.
 
 ## Limitações
 - Pesquisa por palavras (BM25 + expansão PT/EN); a pesquisa por significado é opcional e precisa do Ollama com um modelo de embeddings. PDFs digitalizados (só imagem) não são indexados; o OCR local serve para imagens anexadas.
 - Leitura de ECG/imagens por LLM é assistida e pode errar; campos editáveis e confirmação obrigatória.
 - Simulador: regras do ALS adulto ERC 2025; cenários pediátricos com doses do ERC Paediatric Life Support (2021), não conferidas com o texto completo ERC 2025 de pediatria; pós-ROSC só da brochura. Treino, não certificação.
 - BibTeX/RIS podem carecer de autores quando a fonte não os fornece.
+- Regras de fármacos, árvores e bundles são de apoio e não exaustivas; confirmar com RCM/protocolos locais.
+- A verificação de afirmações compara termos, não significado: «suportada» não garante que a frase esteja certa.
+- Os lembretes do Modo turno só funcionam com a app aberta.
 - APIs externas dependem da disponibilidade/limites de cada serviço.
 
 ## Desenvolvimento (Windows / macOS / Linux)

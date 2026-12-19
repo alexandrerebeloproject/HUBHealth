@@ -3,6 +3,7 @@ import { LLMError, LLMProvider, Msg } from "../llm/types";
 import { Settings } from "../lib/store";
 import { Act, noAct, PROVIDER_LABEL } from "./activity";
 import { LLMFn } from "./orchestrator";
+import { finalidade, registarAuditoria } from "../lib/auditoria";
 
 const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((res) => { const t = setTimeout(res, ms); signal?.addEventListener("abort", () => { clearTimeout(t); res(); }); });
 
@@ -17,6 +18,20 @@ export interface CallResult { text: string; stop?: string; provider: "gemini" | 
  * Se já houve texto em streaming, não repete (evita duplicar): propaga o erro.
  */
 export async function callLLM(s: Settings, system: string, history: Msg[], o: CallOpts = {}): Promise<CallResult> {
+  const t0 = Date.now(); const chars = system.length + history.reduce((n, m) => n + (m.content?.length ?? 0), 0); const anexos = history.reduce((n, m) => n + ((m as any).attachments?.length ?? 0), 0);
+  const modelo = (p: string) => (p === "gemini" ? s.gemini_model : s.ollama_model);
+  try {
+    const r = await callLLM0(s, system, history, o);
+    registarAuditoria({ t: t0, provider: r.provider, modelo: modelo(r.provider), fim: finalidade(system), chars, anexos, ok: true, ms: Date.now() - t0 });
+    return r;
+  } catch (e: any) {
+    const p = pickProvider(s).primary.name;
+    registarAuditoria({ t: t0, provider: p, modelo: modelo(p), fim: finalidade(system), chars, anexos, ok: false, erro: String(e?.message ?? e).slice(0, 120), ms: Date.now() - t0 });
+    throw e;
+  }
+}
+
+async function callLLM0(s: Settings, system: string, history: Msg[], o: CallOpts = {}): Promise<CallResult> {
   const act = o.act ?? noAct; const { primary, fallback } = pickProvider(s);
   let emitted = 0;
   const attempt = async (p: LLMProvider): Promise<CallResult> => {

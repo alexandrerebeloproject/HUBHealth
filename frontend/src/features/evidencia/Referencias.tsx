@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { baixar } from "../../lib/baixar";
 import { apa, apagarRef, atualizarRef, bibtex, colecoes, ESTADOS, Estado, guardarRefs, importar, listarRefs, Ref, ris, vancouver } from "../../evidencia/refs";
 import { useArmazem } from "./usar";
+import { fonteAntiga } from "../../brain/verificar";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -46,6 +47,7 @@ export default function Referencias({ abrirFicha }: { abrirFicha: (id: string) =
               <div className="ev-meta">
                 <select aria-label="Estado da leitura" className={`ev-estado e-${r.estado.replace(" ", "-")}`} value={r.estado} onChange={(e) => atualizarRef(r.id, { estado: e.target.value as Estado })}>{ESTADOS.map((x) => <option key={x}>{x}</option>)}</select>
                 <span className="badge">{r.tipo}</span>
+                {fonteAntiga(r.ano) && <span className="badge warn" title="Mais de 5 anos: confirme se há versão ou evidência mais recente">⏳ {new Date().getFullYear() - r.ano!} anos</span>}
                 {r.colecoes.map((c) => <span key={c} className="badge">#{c}</span>)}
                 <button className="ci-btn" onClick={() => { const c = window.prompt("Coleções (separadas por vírgulas)", r.colecoes.join(", ")); if (c !== null) atualizarRef(r.id, { colecoes: [...new Set(c.split(",").map((x) => x.trim()).filter(Boolean))] }); }}>coleções</button>
                 <button className="ci-btn" onClick={() => { const n = window.prompt("Notas", r.notas); if (n !== null) atualizarRef(r.id, { notas: n }); }}>notas</button>

@@ -4,6 +4,7 @@ import { parseJsonLoose } from "../../brain/schema";
 import { loadSettings } from "../../lib/store";
 import { CASOS_PRONTOS, CasoInt, pontuar, PROMPT_CASO, validarCaso } from "../../formacao/casos";
 import { registarAtividade } from "../../formacao/atividades";
+import { casosGuardados, guardarCaso } from "../../formacao/pacotes";
 
 export default function CasosInterativos() {
   const [c, setC] = useState<CasoInt | null>(null); const [resp, setResp] = useState<number[]>([]);
@@ -25,6 +26,7 @@ export default function CasosInterativos() {
       <p className="hint">Casos fictícios que evoluem com as suas decisões: em cada etapa escolhe o passo seguinte e recebe a explicação.</p>
       <h4>Casos prontos (sem IA)</h4>
       <div className="calc-chips">{CASOS_PRONTOS.map((x) => <button key={x.titulo} className="calc-chip" onClick={() => comecar(x)}><span className="calc-nome">{x.titulo}</span></button>)}</div>
+      {casosGuardados().length > 0 && <><h4>Casos guardados / importados</h4><div className="calc-chips">{casosGuardados().map((x) => <button key={x.titulo} className="calc-chip" onClick={() => comecar(x)}><span className="calc-nome">{x.titulo}</span></button>)}</div></>}
       <h4>Gerar um caso novo com IA</h4>
       <form className="ev-barra" onSubmit={(e) => { e.preventDefault(); gerar(); }}>
         <input className="search" style={{ flex: 1 }} aria-label="Tema do caso" placeholder="ex.: sépsis com origem urinária no idoso; FA rápida; hipoglicemia" value={tema} onChange={(e) => setTema(e.target.value)} />
@@ -56,6 +58,7 @@ export default function CasosInterativos() {
       {fim && <div className="ci-fim">
         <h4>Desfecho · {pontuar(resp, c)}%</h4><p>{c.conclusao}</p>
         {c.pontosChave.length > 0 && <><strong>Pontos-chave</strong><ul>{c.pontosChave.map((x) => <li key={x}>{x}</li>)}</ul></>}
+        <button className="btn" onClick={() => { guardarCaso(c); setMsg("Caso guardado ✓ (pode juntá-lo a um pacote)"); }}>💾 Guardar caso</button> {msg && <span className="hint" role="status">{msg}</span>}{" "}
         <button className="btn" onClick={() => comecar(c)}>Repetir</button> <button className="btn" onClick={() => setC(null)}>Outro caso</button>
       </div>}
     </div></div>

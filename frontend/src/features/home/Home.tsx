@@ -1,4 +1,5 @@
 import { MAIN_TABS, SectionId } from "../../layout/nav";
+import PainelHoje from "./PainelHoje";
 
 const TILES: { id: SectionId; label: string; desc: string }[] = [
   ...MAIN_TABS,
@@ -28,6 +29,7 @@ export default function Home({ onGo }: { onGo: (s: SectionId) => void }) {
           </div>
         ))}
       </nav>
+      <PainelHoje />
       <h2 className="hm-title"><span>HUB</span>HEALTH</h2>
     </div>
   );

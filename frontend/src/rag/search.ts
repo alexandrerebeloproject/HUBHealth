@@ -36,6 +36,9 @@ export async function searchLibrary(query: string, k = 6, sem?: Semantica, onMod
     } catch (e: any) { aviso = `Pesquisa por significado indisponível (${e?.message ?? e}); usei só palavras.`; }
   }
   onModo?.(modo, aviso);
+  // Protocolos do serviço (marcados pelo utilizador ou classificados como «protocolo») sobem na ordem: +30 % na pontuação.
+  const prio = (id: number) => { const ch = c.chunks.get(id); const d = ch && c.docs.get(ch.docId); return !!d && (d.prioritario || d.type === "protocolo"); };
+  ordem = ordem.map((r) => ({ id: r.id, score: prio(r.id) ? r.score * 1.3 : r.score })).sort((a, b) => b.score - a.score);
   const per = new Map<number, number>(); const out: Hit[] = [];
   for (const r of ordem) {
     const ch = c.chunks.get(r.id); if (!ch) continue; const doc = c.docs.get(ch.docId)!;
