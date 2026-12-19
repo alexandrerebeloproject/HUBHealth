@@ -299,3 +299,22 @@ kbd { font: 600 .68rem/1 ui-monospace, monospace; border: 1px solid rgba(190,220
   .chat-list { max-height: 110px; }
   .disclaimer { font-size: .68rem; padding: 4px 10px; }
 }
+
+/* ===== Calculadoras: lista com favoritos, formulário e histórico ===== */
+.calc-pag { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr) minmax(220px, 280px); gap: 16px; align-items: start; }
+.calc-lista h4 { margin: 14px 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--cyan); }
+.calc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.calc-chip { display: inline-flex; align-items: center; border: 1px solid rgba(190,220,255,.28); border-radius: 9px; background: rgba(255,255,255,.05); }
+.calc-chip.active { border-color: var(--cyan); background: rgba(76,201,240,.16); }
+.calc-nome { background: none; border: 0; color: var(--text); font: inherit; font-size: .82rem; padding: 5px 4px 5px 10px; cursor: pointer; text-align: left; }
+.calc-fav { background: none; border: 0; color: #ffb066; cursor: pointer; padding: 4px 8px 4px 2px; font-size: .95rem; }
+.calc-hist ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.calc-hist li { display: grid; border-bottom: 1px solid rgba(255,255,255,.08); padding-bottom: 5px; }
+.calc-hist .calc-nome { padding: 0; }
+@media (max-width: 1200px) { .calc-pag { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); } .calc-hist { grid-column: 1 / -1; } }
+@media (max-width: 800px) { .calc-pag { grid-template-columns: 1fr; } }
+.tab-res { width: 100%; border-collapse: collapse; font-size: .86rem; margin-bottom: 10px; }
+.tab-res th, .tab-res td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.1); vertical-align: top; }
+.tab-res th { color: var(--cyan); font-weight: 600; }
+.barra { display: inline-block; width: 70px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.12); vertical-align: middle; overflow: hidden; }
+.barra i { display: block; height: 100%; }

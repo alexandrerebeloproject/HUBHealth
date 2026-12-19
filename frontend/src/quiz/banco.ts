@@ -1,6 +1,6 @@
-export type Cat = "SBV" | "DAE" | "SAV";
+export type Cat = "SBV" | "DAE" | "SAV" | "OUT";
 export interface Questao { id: number; cat: Cat; q: string; ok: string; erradas: [string, string, string]; e: string }
-export const CATS: Record<Cat, string> = { SBV: "Suporte Básico de Vida (SBV)", DAE: "Desfibrilhação Automática Externa (DAE)", SAV: "Suporte Avançado de Vida (SAV)" };
+export const CATS: Record<Cat, string> = { SBV: "Suporte Básico de Vida (SBV)", DAE: "Desfibrilhação Automática Externa (DAE)", SAV: "Suporte Avançado de Vida (SAV)", OUT: "Perguntas próprias" };
 
 /** Banco de questões (formação). Só se acrescenta no fim: os ids são usados nas ligações já enviadas.
  *  Base: ERC Guidelines 2025 (SAV adulto: Soar et al., Resuscitation 215:110769; SBV/DAE segundo a brochura ERC 2025 e princípios mantidos desde 2021). */
