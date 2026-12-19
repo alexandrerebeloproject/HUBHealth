@@ -37,6 +37,27 @@ export const SCENARIOS: Scenario[] = [
   { id: "ped-brady", titulo: "Bradicardia pediátrica (hipóxia)", modo: "brady", ritmo: "BRADI", causa: "hipoxia", pulso: true, ped: { peso: 12, idade: "2 anos" }, cfg: { respondeAtropina: false }, resumo: "Criança de 2 anos (≈12 kg) com bronquiolite grave, exausta, SpO₂ 78%, FC 50/min, pálida e hipotónica. Na criança, a bradicardia é quase sempre consequência de hipóxia." },
 ];
 
+/** Variantes extra (só aparecem ao regenerar): mesma competência, outro doente e outra apresentação. Fictícias. */
+export const VARIANTES: Scenario[] = [
+  { id: "brady-eam", titulo: "Bradicardia no enfarte inferior", modo: "brady", ritmo: "BRADI", causa: "trombose", pulso: true, cfg: { respondeAtropina: true }, resumo: "Homem de 67 anos com dor torácica há 1 h e supradesnivelamento ST inferior; FC 38/min (BAV de 2.º grau), PA 80/50 mmHg, suado e nauseado. Bloqueio nodal: costuma responder à atropina." },
+  { id: "brady-hd", titulo: "Bradicardia em diálise (hipercaliemia)", modo: "brady", ritmo: "BRADI", causa: "metabolica", pulso: true, cfg: { respondeAtropina: false }, resumo: "Mulher de 74 anos em hemodiálise, faltou à sessão de ontem; FC 34/min com QRS largo, PA 70/40 mmHg, prostrada. K⁺ ainda não conhecido." },
+  { id: "tachy-fa", titulo: "Fibrilhação auricular rápida instável", modo: "tachy", ritmo: "TACHI", pulso: true, resumo: "Mulher de 77 anos, 2.º dia de pós-operatório; FC 170/min irregular, PA 75/40 mmHg, confusa e com dispneia. Sinais de choque: cardioversão sincronizada." },
+  { id: "tachy-tsv", titulo: "Taquicardia de QRS estreito instável", modo: "tachy", ritmo: "TACHI", pulso: true, resumo: "Homem de 29 anos com palpitações súbitas; FC 210/min regular de QRS estreito, PA 80/50 mmHg, pré-síncope e dor torácica." },
+  { id: "sbv-rua", titulo: "SBV + DAE — paragem na rua (ritmo chocável)", modo: "sbv", ritmo: "VF", pulso: false, cfg: { aedChegaEm: 120 }, resumo: "Um homem idoso cai numa paragem de autocarro. Um transeunte sabe onde há um DAE na farmácia ao lado (≈2 min)." },
+  { id: "sbv-escritorio", titulo: "SBV + DAE — colega no escritório (ritmo chocável)", modo: "sbv", ritmo: "VF", pulso: false, cfg: { aedChegaEm: 60 }, resumo: "Uma colega de 52 anos cai da cadeira durante uma reunião. O DAE está no corredor (≈1 min)." },
+];
+
+/** Novo cenário do mesmo tipo, diferente do atual (no aleatório volta a sortear ritmo e causa). */
+export function regenerarCenario(atual: Scenario, seed: number): Scenario {
+  if (atual.id === "aleatorio") {
+    for (let i = 0; i < 12; i++) { const n = cenarioAleatorio(seed + i * 7919); if (n.titulo !== atual.titulo || n.causa !== atual.causa) return n; }
+    return cenarioAleatorio(seed + 1);
+  }
+  const lista = [...SCENARIOS, ...VARIANTES].filter((x) => x.modo === atual.modo && !x.ped && x.id !== atual.id);
+  if (!lista.length) return atual;
+  return lista[Math.abs(seed) % lista.length];
+}
+
 /** Doses pediátricas por peso (ERC Paediatric Life Support): calculadas, com máximo do adulto. */
 export const pedDoses = (kg: number) => ({
   energia: Math.min(360, Math.round(4 * kg)), energiaMax: Math.min(360, Math.round(8 * kg)),

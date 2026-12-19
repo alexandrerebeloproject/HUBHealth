@@ -18,6 +18,8 @@ test("simulação: sem cenários pediátricos, regenerar e relatório de debrief
   await page.getByRole("button", { name: "Atropina 500 µg" }).click();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: /Regenerar cenário/ }).click();
+  await expect(page.getByText("A gerar novo cenário…")).toBeVisible();
+  await expect(page.locator(".treino-barra strong").first()).not.toHaveText("Bradicardia instável");
   await expect(page.locator(".treino-log")).not.toContainText("Sem resposta à atropina");
   await page.getByRole("button", { name: /Pacing transcutâneo/ }).click();
   await expect(page.getByRole("heading", { name: /debriefing/i })).toBeVisible();

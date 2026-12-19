@@ -523,3 +523,14 @@ mark[class^="c-"] { background: var(--hl); color: inherit; border-radius: 3px; }
 .selo-antigo .ico { color: #ffd180; }
 .treino-registo-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .treino-registo-topo .ci-btn { color: #d6e6ff; }
+/* Regenerar cenário: espera visual */
+.treino-corpo { position: relative; }
+.treino-regen { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border-radius: 14px; background: rgba(2, 10, 28, .55); backdrop-filter: blur(6px); animation: regen-in .2s ease-out; }
+.treino-regen-caixa { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 30px; border-radius: 16px; background: rgba(8, 24, 56, .85); border: 1px solid rgba(120, 220, 255, .35); box-shadow: 0 10px 40px rgba(0, 10, 40, .5); color: #e8f4ff; }
+.spinner { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgba(120, 220, 255, .25); border-top-color: var(--cyan, #4cc9f0); animation: gira .8s linear infinite; }
+.ico-gira { animation: gira .8s linear infinite; }
+.treino-novo { animation: novo-titulo 1.6s ease-out; border-radius: 6px; }
+@keyframes gira { to { transform: rotate(360deg); } }
+@keyframes regen-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes novo-titulo { 0% { background: rgba(76, 201, 240, .45); box-shadow: 0 0 0 6px rgba(76, 201, 240, .45); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .spinner, .ico-gira { animation-duration: 2.4s; } .treino-novo { animation: none; } }
