@@ -1,7 +1,7 @@
 // Índice da pesquisa global (Ctrl+K): puro, para poder ser testado.
 import { Rota } from "./rota";
 
-export interface Entrada { tipo: "Secção" | "Conversa" | "Caso" | "Nota" | "Biblioteca" | "Calculadora"; titulo: string; detalhe?: string; texto: string; rota: Rota; pedido?: [string, string] }
+export interface Entrada { tipo: "Secção" | "Conversa" | "Caso" | "Nota" | "Biblioteca" | "Calculadora" | "Referência"; titulo: string; detalhe?: string; texto: string; rota: Rota; pedido?: [string, string] }
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 

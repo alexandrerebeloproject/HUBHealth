@@ -22,6 +22,9 @@ import { usePedido } from "../../lib/pedido";
 import { conversaParaMd, ordenarFiltrar } from "../../lib/conversaMd";
 import { baixar, nomeFicheiro } from "../../lib/baixar";
 import { imprimir } from "../../memoria/pdf";
+import { BotaoDitado, BotaoPartilhar, MenuModelos, Verificacao } from "./Extras";
+import { fonteAntiga } from "../../brain/verificar";
+import { leituraSuportada, lerEmVozAlta, pararLeitura } from "../../lib/voz";
 import { base64ParaBlob, ocrImagem } from "../../lib/ocr";
 
 /** Sugestões para começar, por perfil (só preenchem a caixa de texto). */
@@ -49,6 +52,8 @@ export function badCites(text: string, n: number): number[] {
 
 const newConv = (profile: string): Conversation => ({ id: crypto.randomUUID(), profile, title: "Nova conversa", updated: Date.now(), messages: [] });
 
+const modeloDe = (s: { gemini_model: string; ollama_model: string }, p: string) => (p === "gemini" ? s.gemini_model : s.ollama_model);
+
 export default function Chat({ profileId }: { profileId: string }) {
   const profile = PROFILES[profileId];
   const [list, setList] = useState<Conversation[]>([]);
@@ -65,7 +70,9 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [anexMsg, setAnexMsg] = useState("");
   const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
-  const [filtro, setFiltro] = useState(""); const [ren, setRen] = useState<{ id: string; t: string } | null>(null); const [copiado, setCopiado] = useState(-1); const [ocr, setOcr] = useState<{ i: number; p: number; e: string } | null>(null);
+  const [filtro, setFiltro] = useState(""); const [ren, setRen] = useState<{ id: string; t: string } | null>(null); const [verif, setVerif] = useState<number | null>(null); const taRef = useRef<HTMLTextAreaElement>(null);
+  const [seg, setSeg] = useState<number | null>(null); const [segTxt, setSegTxt] = useState("");
+  const [copiado, setCopiado] = useState(-1); const [ocr, setOcr] = useState<{ i: number; p: number; e: string } | null>(null);
   async function extrairTexto(i: number) {
     const a = anexos[i]; if (!a || ocr) return; setOcr({ i, p: 0, e: "A iniciar" }); setAnexMsg("");
     try {
@@ -105,12 +112,12 @@ export default function Chat({ profileId }: { profileId: string }) {
     const log = createLog(setLive); startRef.current = Date.now(); setLive([]);
     const withReply: Conversation = { ...c, messages: [...c.messages, { role: "assistant", content: "" }] };
     setConv(withReply);
-    let text = ""; let sources: SourceRef[] = []; let system = profile.prompt; let provider = "";
+    let text = ""; let sources: SourceRef[] = []; let excertos: { n: number; texto: string }[] = []; let system = profile.prompt; let provider = "";
     const q = [...c.messages].reverse().find((m) => m.role === "user" && !m.content.startsWith("Continua"))?.content ?? "";
     if (c.messages.some((m) => (m.attachments?.length ?? 0) > 0)) system += "\n\nO utilizador anexou imagem(ns)/PDF. Descreve primeiro, de forma objetiva, o que vês (com as tuas incertezas e limites), sem repetir dados identificáveis; só depois interpreta, deixando claro que a leitura é assistida e pedindo ao utilizador que a confirme ou corrija antes de a considerar um facto.";
     try {
       if ((s.use_library || s.use_external) && q) {
-        const r = await retrieveSources(q, s, log.act); sources = r.sources;
+        const r = await retrieveSources(q, s, log.act); sources = r.sources; excertos = r.blocks.map((b) => ({ n: b.n, texto: b.text.slice(0, 1500) }));
         system += ragBlock(r.blocks);
       } else log.act("info", "Sem pesquisa de fontes (opções desligadas): resposta com conhecimento geral do modelo.");
       if (usarMemoria() && q) { const rel = notasRelevantes(q, listNotas()); if (rel.length) { system += memoriaBloco(rel); log.act("info", `Memória: ${rel.length} nota(s) pessoal(is) usada(s) como contexto (não são fontes).`); } }
@@ -126,10 +133,28 @@ export default function Chat({ profileId }: { profileId: string }) {
       const { fallback } = pickProvider(s);
       setError({ text: err.message, canFallback: !!fallback && err.kind !== "key" && s.provider !== "ollama" });
     }
-    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text, sources, log: log.events }] : c.messages };
+    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text, sources, log: log.events, provider, modelo: modeloDe(s, provider), t: Date.now(), ...(excertos.length ? { excertos } : {}) }] : c.messages };
     setConv(final); setLive([]);
     if (final.messages.length) await saveConversation(final).then(refresh).catch(() => {});
     setBusy(false);
+  }
+
+  /** Segunda opinião: o outro modelo (Gemini ↔ Ollama) responde à mesma pergunta e compara com a 1.ª resposta. */
+  async function segundaOpiniao(i: number) {
+    const m = conv.messages[i]; const s0 = loadSettings(); const temGemini = !!(s0.gemini_api_key && s0.gemini_model);
+    const prim = m.provider ?? used ?? pickProvider(s0).primary.name;
+    const outro: "gemini" | "ollama" = prim === "gemini" ? "ollama" : "gemini";
+    if (outro === "gemini" && !temGemini) { setError({ text: "Para a 2.ª opinião é preciso ter os dois modelos: configure o Gemini (chave e modelo) nas Definições.", canFallback: false }); return; }
+    const s = { ...s0, provider: outro };
+    setSeg(i); setError(null); abort.current = new AbortController();
+    const sys = `${profile.prompt}\n\nÉs uma SEGUNDA OPINIÃO independente. Responde à última pergunta do utilizador com o teu próprio raciocínio. No fim acrescenta a secção "### Concordância com a 1.ª resposta" com: pontos de acordo, pontos de desacordo (e porquê) e o que nenhuma das duas respostas considerou.\n\n1.ª resposta (de outro modelo):\n"""${m.content.slice(0, 8000)}"""`;
+    let texto = "";
+    try {
+      const r = await callLLM(s, sys, conv.messages.slice(0, i), { signal: abort.current.signal, onToken: (t) => { texto += t; setSegTxt(texto); } });
+      const nova: Conversation = { ...conv, updated: Date.now(), messages: conv.messages.map((x, j) => (j === i ? { ...x, segunda: { provider: r.provider, modelo: modeloDe(s, r.provider), texto: r.text, t: Date.now() } } : x)) };
+      setConv(nova); await saveConversation(nova).then(refresh).catch(() => {});
+    } catch (e) { setError({ text: e instanceof LLMError ? e.message : "Erro na 2.ª opinião.", canFallback: false }); }
+    setSeg(null); setSegTxt("");
   }
 
   async function runCaso(c: Conversation) {
@@ -221,7 +246,7 @@ export default function Chat({ profileId }: { profileId: string }) {
               <div className="sug">{(SUGESTOES[profileId] ?? SUGESTOES.geral).map((t) => <button key={t} className="sug-chip" onClick={() => setInput(t)}>{t}</button>)}</div>
             </div>
           )}
-          {conv.messages.length > 1 && !busy && <div className="chat-topo"><button className="ci-btn" onClick={exportarMd} title="Descarregar a conversa em Markdown">⬇ Markdown</button><button className="ci-btn" onClick={exportarPdf} title="Abrir versão para imprimir / guardar em PDF">🖨 PDF</button></div>}
+          {conv.messages.length > 1 && !busy && <div className="chat-topo"><button className="ci-btn" onClick={exportarMd} title="Descarregar a conversa em Markdown">⬇ Markdown</button><button className="ci-btn" onClick={exportarPdf} title="Abrir versão para imprimir / guardar em PDF">🖨 PDF</button><BotaoPartilhar conv={conv} /></div>}
           {conv.messages.map((m, i) => (
             <div key={i} className={`msg ${m.role}`}>{m.caso ? <CaseView r={m.caso} /> : m.role === "assistant" && m.content ? <Markdown text={m.content} onCite={m.sources?.length ? (n) => { const s = m.sources!.find((x) => x.n === n); if (s) (s.url ? Promise.resolve(void window.open(s.url, "_blank", "noopener")) : openCitation(s.path, s.page)).catch((e) => setError({ text: String(e.message ?? e), canFallback: false })); } : undefined} /> : (m.content || (busy ? "…" : ""))}
               {((m as any).anexos?.length > 0 || (m.attachments?.length ?? 0) > 0) && <div className="hint">📎 {((m as any).anexos ?? m.attachments?.map((a: any) => a.name)).join(", ")}</div>}
@@ -229,15 +254,27 @@ export default function Chat({ profileId }: { profileId: string }) {
                 <div className="msg-acoes">
                   <button className="ci-btn" onClick={() => copiar(i, m.content)} title="Copiar texto">{copiado === i ? "✓ Copiado" : "⧉ Copiar"}</button>
                   {m.role === "assistant" && i === ultimaResp && <button className="ci-btn" onClick={regenerar} title="Pedir de novo a resposta">↻ Regenerar</button>}
+                  {m.role === "assistant" && !m.caso && (m.excertos?.length ?? 0) > 0 && <button className="ci-btn" aria-pressed={verif === i} onClick={() => setVerif(verif === i ? null : i)} title="Comparar cada frase com o excerto da fonte citada">🔎 Verificar</button>}
+                  {m.role === "assistant" && !m.caso && leituraSuportada() && <button className="ci-btn" onClick={() => lerEmVozAlta(m.content)} onDoubleClick={pararLeitura} title="Ler em voz alta (voz do sistema, sem rede). Duplo clique para parar.">🔊 Ler</button>}
+                  {m.role === "assistant" && !m.caso && !m.segunda && seg === null && <button className="ci-btn" onClick={() => segundaOpiniao(i)} title="O outro modelo (Gemini ↔ Ollama) responde à mesma pergunta e compara">⚖ 2.ª opinião</button>}
                   {m.role === "user" && (i === ultimaResp || i === ultimaResp - 1) && <button className="ci-btn" onClick={editarUltima} title="Editar e reenviar esta pergunta">✎ Editar</button>}
                 </div>
+              )}
+              {verif === i && m.excertos && <Verificacao texto={m.content} excertos={m.excertos} />}
+              {(m.segunda || seg === i) && (
+                <details className="segunda" open>
+                  <summary>⚖ 2.ª opinião {m.segunda ? `— ${m.segunda.provider === "gemini" ? "Gemini" : "Ollama"} (${m.segunda.modelo})` : "— a gerar…"}</summary>
+                  <Markdown text={m.segunda?.texto ?? segTxt ?? ""} />
+                  {seg === i && <button className="ci-btn" onClick={() => abort.current?.abort()}>Parar</button>}
+                  <p className="hint">A 2.ª opinião usa a mesma conversa mas não volta a pesquisar fontes. Divergências são sinal para verificar nas fontes, não para escolher a resposta que mais agrada.</p>
+                </details>
               )}
               {m.log && m.log.length > 0 && <ActivityLog events={m.log} live={false} />}
               {!m.caso && m.sources && m.sources.length > 0 && m.content && (
                 <div className="sources">
                   {m.sources.map((s) => (
                     <button key={s.n} className="src" title={s.path} onClick={() => (s.url ? Promise.resolve(void window.open(s.url, "_blank")) : openCitation(s.path, s.page)).catch((e) => setError({ text: String(e.message ?? e), canFallback: false }))}>
-                      [F{s.n}] {s.title.slice(0, 70)}{s.year ? ` (${s.year})` : ""}{s.page ? ` · p.${s.page}` : ""}
+                      [F{s.n}] {s.protocolo ? "⭐ " : ""}{s.title.slice(0, 70)}{s.year ? ` (${s.year})` : ""}{s.page ? ` · p.${s.page}` : ""}{fonteAntiga(s.year) ? <span className="selo-antigo" title={`Publicada há ${new Date().getFullYear() - s.year!} anos: confirme se há versão mais recente`}> ⏳</span> : null}
                     </button>
                   ))}
                   {badCites(m.content, m.sources.length).length > 0 && <span className="badge warn">Citação inexistente: {badCites(m.content, m.sources.length).map((n) => `[F${n}]`).join(" ")}</span>}
@@ -262,7 +299,9 @@ export default function Chat({ profileId }: { profileId: string }) {
         {anexMsg && <span className="badge err" role="alert">{anexMsg}</span>}
         <div className="chat-input">
           <label className="btn" style={{ cursor: "pointer" }} title="Anexar imagem ou PDF (desidentificado)">📎<input type="file" hidden multiple accept={ACCEPT} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
-          <textarea value={input} rows={3} placeholder={window.innerWidth < 700 ? "Escreva aqui…" : "Escreva aqui… (Enter envia, Shift+Enter nova linha, Esc para) · Ctrl+V cola um print"} disabled={busy}
+          <MenuModelos input={input} setInput={setInput} ta={taRef} />
+          <BotaoDitado set={(f) => setInput(f)} disabled={busy} />
+          <textarea ref={taRef} value={input} rows={3} placeholder={window.innerWidth < 700 ? "Escreva aqui…" : "Escreva aqui… (Enter envia, Shift+Enter nova linha, Esc para) · Ctrl+V cola um print"} disabled={busy}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
           {busy ? <button className="btn" onClick={() => abort.current?.abort()} title="Parar (Esc)">Parar</button> : <button className="btn" onClick={() => send()}>Enviar</button>}

@@ -1,14 +1,19 @@
 import { MAIN_TABS, SectionId } from "../../layout/nav";
+import PainelHoje from "./PainelHoje";
 
 const TILES: { id: SectionId; label: string; desc: string }[] = [
   ...MAIN_TABS,
   { id: "casos", label: "Casos", desc: "Casos guardados" },
   { id: "memoria", label: "Memória", desc: "Notas e exportação" },
+  { id: "evidencia", label: "Evidência", desc: "Referências, leitura crítica, revisões" },
+  { id: "turno", label: "Turno & Notas", desc: "Linha temporal, SOAP/SBAR, turno" },
+  { id: "formacao", label: "Formação", desc: "Flashcards, casos, competências" },
   { id: "biblioteca", label: "Biblioteca 3D & Vídeos", desc: "Anatomia, fisiologia, intervenções" },
   { id: "fontes", label: "Fontes & Pasta Local", desc: "Biblioteca e fontes" },
   { id: "definicoes", label: "Definições", desc: "IA, chaves e pasta" },
 ];
-const ROWS = [TILES.slice(0, 2), TILES.slice(2, 4), TILES.slice(4, 6), TILES.slice(6, 8), TILES.slice(8)];
+const POR_LINHA = 3;
+const ROWS = Array.from({ length: Math.ceil(TILES.length / POR_LINHA) }, (_, i) => TILES.slice(i * POR_LINHA, (i + 1) * POR_LINHA));
 
 export default function Home({ onGo }: { onGo: (s: SectionId) => void }) {
   return (
@@ -24,6 +29,7 @@ export default function Home({ onGo }: { onGo: (s: SectionId) => void }) {
           </div>
         ))}
       </nav>
+      <PainelHoje />
       <h2 className="hm-title"><span>HUB</span>HEALTH</h2>
     </div>
   );

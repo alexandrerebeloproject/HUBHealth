@@ -4,6 +4,7 @@ import { loadSettings, saveSettings, Settings } from "../../lib/store";
 import { CONNECTORS, searchAll, SourceStatus } from "../../sources";
 import { deepLinks } from "../../sources/links";
 import { SourceItem } from "../../sources/types";
+import { deItem, guardarRefs } from "../../evidencia/refs";
 
 export default function Externas() {
   const [s, setS] = useState<Settings>(loadSettings());
@@ -57,6 +58,7 @@ export default function Externas() {
           {it.pmid && <a className="badge" href={`https://pubmed.ncbi.nlm.nih.gov/${it.pmid}/`} target="_blank" rel="noreferrer">PMID {it.pmid}</a>}
           {it.doi && <a className="badge" href={`https://doi.org/${it.doi}`} target="_blank" rel="noreferrer">DOI {it.doi}</a>}
           {it.nct && <span className="badge">{it.nct}</span>}
+          {it.source !== "youtube" && <button className="ci-btn" onClick={(e) => { const r = guardarRefs([deItem(it)]); (e.target as HTMLButtonElement).textContent = r.adicionadas ? "✓ nas Referências" : "já nas Referências"; }}>＋ Referências</button>}
           <span className="hint">{it.sources.join(" + ")}{it.venue ? ` · ${it.venue}` : ""}</span>
           {it.abstract && <p className="hint">{it.abstract.slice(0, 280)}…</p>}
         </div>

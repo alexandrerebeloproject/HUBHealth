@@ -1,3 +1,4 @@
+import Auditoria from "./Auditoria";
 import { listGeminiModels } from "../../llm/gemini";
 import { useEffect, useState } from "react";
 import { Settings, loadSettings, saveSettings, fsSupported, pickLibrary, libraryStatus, regrantLibrary, countFiles, testOllama } from "../../api/client";
@@ -67,6 +68,7 @@ export default function Definicoes() {
         <button className="btn" onClick={save}>Guardar</button>
         {msg && <span className="hint" role="status">{msg}</span>}
       </div>
+      <Auditoria />
     </div>
   );
 }

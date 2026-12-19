@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import EcgBackground from "../theme/EcgBackground";
 import Home from "../features/home/Home";
-import { GERAL_SUBTABS, CARDIO_SUBTABS, CROSS_TABS, MAIN_TABS, SectionId } from "./nav";
+import { CROSS_TABS, MAIN_TABS, SectionId, SUBTABS } from "./nav";
 import { irPara, lerRota } from "./rota";
 import Pesquisa from "./Pesquisa";
 import Atualizacao from "./Atualizacao";
@@ -18,7 +18,12 @@ const Fontes = lazy(() => import("../features/fontes/Fontes"));
 const NovoCaso = lazy(() => import("../features/caso/NovoCaso"));
 const Calculadoras = lazy(() => import("../features/caso/Calculadora"));
 const Seguranca = lazy(() => import("../features/caso/Seguranca"));
+const Decisao = lazy(() => import("../features/caso/Decisao"));
+const Farmacos = lazy(() => import("../features/caso/Farmacos"));
 const Casos = lazy(() => import("../features/caso/Casos"));
+const Evidencia = lazy(() => import("../features/evidencia/Evidencia"));
+const Turno = lazy(() => import("../features/turno/Turno"));
+const Formacao = lazy(() => import("../features/formacao/Formacao"));
 
 const TODAS = [...MAIN_TABS, ...CROSS_TABS];
 
@@ -63,15 +68,15 @@ export default function Shell() {
               <button className="menu-btn" aria-expanded={menu} aria-controls="hexnav" onClick={() => setMenu(!menu)}>☰ <span>{atual?.label}</span></button>
               <nav id="hexnav" className={`hexnav ${menu ? "aberto" : ""}`} aria-label="Áreas">
                 {TODAS.map((t, i) => (
-                  <button key={t.id} className={`hexchip ${section === t.id ? "active" : ""}`} onClick={() => go(t.id)} aria-current={section === t.id ? "page" : undefined} title={`${t.label} (Alt+${i + 1})`}><span>{t.label}</span></button>
+                  <button key={t.id} className={`hexchip ${section === t.id ? "active" : ""}`} onClick={() => go(t.id)} aria-current={section === t.id ? "page" : undefined} title={`${t.label} (Alt+${i + 1})`} aria-label={t.label}><span>{t.curto ?? t.label}</span></button>
                 ))}
               </nav>
               <button className="pk-btn" onClick={() => setPk(true)} title="Pesquisa global (Ctrl+K)" aria-label="Pesquisa global">🔍 <span>Procurar</span> <kbd>Ctrl K</kbd></button>
             </header>
           )}
-          {(section === "cardio" || section === "geral") && (
+          {SUBTABS[section] && (
             <div className="tabs" role="tablist">
-              {(section === "cardio" ? CARDIO_SUBTABS : GERAL_SUBTABS).map((s, i) => (
+              {SUBTABS[section]!.map((s, i) => (
                 <button key={s} role="tab" aria-selected={sub === i} className={`tab ${sub === i ? "active" : ""}`} onClick={() => setSub(i)}>{s}</button>
               ))}
             </div>
@@ -83,13 +88,18 @@ export default function Shell() {
               {section === "geral" && sub === 0 && <Chat key="geral" profileId="geral" />}
               {section === "geral" && sub === 1 && <NovoCaso />}
               {section === "geral" && sub === 2 && <Calculadoras />}
-              {section === "geral" && sub === 3 && <Seguranca />}
+              {section === "geral" && sub === 3 && <Decisao />}
+              {section === "geral" && sub === 4 && <Farmacos />}
+              {section === "geral" && sub === 5 && <Seguranca />}
               {section === "dialise" && <ComFerramentas ferramentas={<FerramentasCardio sub={0} dialise />} chat={<Chat key="dialise" profileId="dialise" />} />}
               {section === "simulacao" && <Simulacao />}
               {section === "cardio" && <ComFerramentas ferramentas={<FerramentasCardio key={sub} sub={sub} />} chat={<Chat key={`cardio-${sub}`} profileId={`cardio-${sub}`} />} />}
               {section === "fontes" && <Fontes />}
               {section === "casos" && <Casos />}
               {section === "memoria" && <Memoria />}
+              {section === "evidencia" && <Evidencia sub={sub} />}
+              {section === "turno" && <Turno sub={sub} />}
+              {section === "formacao" && <Formacao sub={sub} />}
               {section === "biblioteca" && <Biblioteca />}
             </Suspense>
           </main>

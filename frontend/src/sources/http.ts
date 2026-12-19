@@ -24,9 +24,13 @@ async function cset(k: string, v: string) {
 
 export class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
+// Pedidos que precisam de resultados frescos (ex.: alertas de literatura) ignoram a cache enquanto correm.
+let frescos = 0;
+export async function semCache<T>(fn: () => Promise<T>): Promise<T> { frescos++; try { return await fn(); } finally { frescos--; } }
+
 export async function getText(url: string, opts: { host: string; minMs: number; headers?: Record<string, string>; ttl?: number; cacheKey?: string }): Promise<string> {
   const key = opts.cacheKey ?? url;
-  const hit = await cget(key);
+  const hit = frescos ? undefined : await cget(key);
   if (hit && Date.now() - hit.t < (opts.ttl ?? 86_400_000)) return hit.v;
   await throttle(opts.host, opts.minMs);
   let r: Response;

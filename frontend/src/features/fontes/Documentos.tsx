@@ -27,7 +27,7 @@ export default function Documentos() {
   return (
     <div className="card">
       <h3 style={{ marginTop: 0 }}>Documentos usados nas respostas</h3>
-      <p className="hint">{on} de {docs.length} documentos ativos. Só os marcados são pesquisados e citados no chat e na pesquisa. As escolhas ficam guardadas e mantêm-se ao reindexar.</p>
+      <p className="hint">{on} de {docs.length} documentos ativos. Só os marcados são pesquisados e citados no chat e na pesquisa. Marque «⭐ protocolo do serviço» nos protocolos da sua instituição: passam à frente nas respostas. As escolhas ficam guardadas e mantêm-se ao reindexar.</p>
       {docs.length === 0 && <p className="hint">Ainda não há documentos indexados. Vá a «Indexação e pesquisa».</p>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
         <input className="search" style={{ flex: 1, minWidth: 200 }} placeholder="Filtrar por título ou pasta…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -53,6 +53,7 @@ export default function Documentos() {
               <button className="src" onClick={() => { setEdit(d.id!); setTitle(d.title); }}>editar título</button>
             </>
           )}
+          <label className="hint" title="Protocolo do seu serviço: aparece primeiro nas respostas e a IA dá-lhe prioridade"><input type="checkbox" aria-label={`Protocolo do serviço: ${d.title}`} checked={!!d.prioritario || d.type === "protocolo"} disabled={d.type === "protocolo"} onChange={(e) => apply([d.id!], { prioritario: e.target.checked })} /> ⭐ protocolo do serviço</label>
           <span className="badge">{d.type}</span>{d.specialties.map((s) => <span key={s} className="badge">{s}</span>)}
           <span className="hint" style={{ flexBasis: "100%" }}>{d.path} · {d.chunks} excertos</span>
         </div>

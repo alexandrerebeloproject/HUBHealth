@@ -1,6 +1,8 @@
 import { Calc, err, num, opts, Result } from "./types";
 import { CARDIO_CALCS } from "./cardio";
 import { DIALISE_CALCS } from "./dialise";
+import { GASO_CALCS } from "./gasometria";
+import { ESTAT_CALCS } from "./estatistica";
 
 /* ---------------- NEWS2 (Royal College of Physicians, 2017) ---------------- */
 export function news2(v: Record<string, any>): Result {
@@ -152,4 +154,4 @@ export const CALCS: Calc[] = [
     sel("mental", "Estado mental", [0, "Orienta-se quanto à sua capacidade"], [15, "Esquece limitações / sobrestima-se"])] as any },
   { id: "dor", nome: "Dor (NRS)", descricao: "Escala numérica 0–10", calcula: dor, campos: [n("nrs", "Intensidade da dor", "0–10", { min: 0, max: 10 })] as any },
 ];
-export const calcById = (id: string) => [...CALCS, ...CARDIO_CALCS, ...DIALISE_CALCS].find((c) => c.id === id)!;
+export const calcById = (id: string) => [...CALCS, ...CARDIO_CALCS, ...DIALISE_CALCS, ...GASO_CALCS, ...ESTAT_CALCS].find((c) => c.id === id)!;

@@ -4,6 +4,7 @@ import { CARDIO_TOOLS } from "../../calc/cardio";
 import { DIALISE_TOOLS } from "../../calc/dialise";
 import { ACCEPT } from "../../lib/files";
 import EcgEditavel from "./EcgEditavel";
+import CompararEcg from "./CompararEcg";
 import { CalcForm } from "./Calculadora";
 import { promptFicheiro, TIPOS_DIALISE, TIPOS_FICHEIRO, TipoFicheiro } from "./ficheiroCardio";
 
@@ -34,6 +35,7 @@ export default function FerramentasCardio({ sub, dialise = false }: { sub: numbe
       <h3 style={{ marginTop: 0 }}>Calculadoras e ferramentas</h3>
       <AnalisarFicheiro tipos={dialise ? TIPOS_DIALISE : TIPOS_FICHEIRO} titulo={dialise ? "Analisar ficheiro (folha de diálise, análises, relatório)" : "Analisar ficheiro (ECG ou relatório cardíaco)"} />
       {!dialise && (sub === 0 || sub === 3) && <EcgEditavel />}
+      {!dialise && <CompararEcg />}
       <details open>
         <summary><strong>Calculadoras</strong></summary>
         <div className="tabs" style={{ padding: 0, margin: "10px 0" }}>{ids.map((i) => <button key={i} className={`tab ${cur === i ? "active" : ""}`} onClick={() => setId(i)} title={calcById(i).descricao}>{calcById(i).nome}</button>)}</div>

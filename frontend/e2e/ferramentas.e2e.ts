@@ -16,7 +16,7 @@ test("simulação pediátrica até ao relatório de debriefing", async ({ page }
   await page.getByRole("button", { name: /Bradicardia pediátrica/ }).click();
   await expect(page.getByText(/2 anos · 12 kg/)).toBeVisible();
   await page.getByRole("button", { name: /Oxigenar e ventilar/ }).click();
-  await expect(page.getByText(/debriefing/i).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /debriefing/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /Relatório de debriefing \(PDF\)/ })).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Relatório \(Markdown\)/ }).click()]);
   expect(dl.suggestedFilename()).toMatch(/^debriefing-.*\.md$/);
@@ -42,4 +42,19 @@ test("quiz: participante responde e o organizador regista o resultado", async ({
   await page.getByRole("button", { name: "Registar resultados" }).click();
   await expect(page.getByText("1 resultado(s) novo(s) registado(s).")).toBeVisible();
   await expect(page.locator(".tab-res").first()).toContainText("Ana");
+});
+
+test("árvore de decisão e verificador de fármacos", async ({ page }) => {
+  await page.goto("./#/geral/3");
+  await page.getByRole("tab", { name: /Hipercaliémia/ }).click();
+  await page.getByRole("button", { name: /K⁺ ≥ 6,5/ }).click();
+  await page.getByRole("button", { name: "Sim", exact: true }).click();
+  await expect(page.locator(".dec")).toContainText("Gluconato de cálcio");
+  await page.getByRole("button", { name: /Seguinte/ }).click();
+  await expect(page.locator(".dec")).toContainText("Insulina de ação rápida");
+  await page.goto("./#/geral/4");
+  await page.getByLabel(/Fármacos \(um por linha/).fill("ramipril 5 mg\nespironolactona 25 mg\nibuprofeno");
+  await page.getByLabel(/TFG/).fill("25");
+  await expect(page.locator(".farm-alerta.alto").first()).toBeVisible();
+  await expect(page.locator(".farm")).toContainText("Ajuste renal: AINE");
 });

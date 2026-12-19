@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { CALCS, calcById } from "../../calc/calculators";
 import { CARDIO_CALCS } from "../../calc/cardio";
 import { DIALISE_CALCS } from "../../calc/dialise";
+import { GASO_CALCS } from "../../calc/gasometria";
+import { ESTAT_CALCS } from "../../calc/estatistica";
 import { alternarFavorito, favoritos, historico, limparHistorico, registar } from "../../calc/historico";
 import { usePedido } from "../../lib/pedido";
 import { Field, Result } from "../../calc/types";
@@ -37,7 +39,7 @@ export function CalcForm({ id, compact = false, onChat }: { id: string; compact?
   );
 }
 
-const GRUPOS = [{ nome: "Geral", l: CALCS }, { nome: "Cardiologia", l: CARDIO_CALCS }, { nome: "Diálise / Nefrologia", l: DIALISE_CALCS }];
+const GRUPOS = [{ nome: "Geral", l: CALCS }, { nome: "Cardiologia", l: CARDIO_CALCS }, { nome: "Diálise / Nefrologia", l: DIALISE_CALCS }, { nome: "Gasometria", l: GASO_CALCS }, { nome: "Estatística clínica (ler artigos)", l: ESTAT_CALCS }];
 const useCalcLS = () => { const [, f] = useState(0); useEffect(() => { const h = () => f((x) => x + 1); window.addEventListener("scc-calc", h); return () => window.removeEventListener("scc-calc", h); }, []); };
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 

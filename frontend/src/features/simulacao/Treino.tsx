@@ -8,6 +8,8 @@ import { guardarSessao } from "../../sim/sessoes";
 import { CAUSAS, Cause, cenarioAleatorio, pedDoses, SCENARIOS, Scenario } from "../../sim/scenarios";
 import { fracaoTotal } from "../../sim/engine";
 import Monitor from "./Monitor";
+import { abrirCanal, MsgCanal } from "../../sim/canal";
+import { CHECKLIST, Equipa, equipaMd, equipaVazia, PAPEIS, pontuacaoEquipa, temEquipa } from "../../sim/equipa";
 
 const mmss = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
 const POS: Record<string, string> = { via_aerea: "Via aérea avançada (intubação se houver competências)", o2_94_98: "Titular O₂ (SpO₂ 94–98%) e normocapnia", pam: "PA sistólica >100 ou PAM >60–65 mmHg", ecg12: "ECG de 12 derivações", icp: "Angiografia coronária imediata se STEMI/suspeita de oclusão", febre: "Prevenir febre (temperatura ≤37,5 °C) se comatoso", uci: "Transferir para UCI (prognóstico multimodal ≥72 h)" };
@@ -15,6 +17,15 @@ const POS: Record<string, string> = { via_aerea: "Via aérea avançada (intubaç
 export default function Treino({ onMentor }: { onMentor: (texto: string) => void }) {
   const [s, setS] = useState<State | null>(null); const [vel, setVel] = useState(1); const [pausa, setPausa] = useState(false);
   const [energia, setEnergia] = useState(200); const [sync, setSync] = useState(false); const guardado = useRef(false); const [equipa, setEquipa] = useState(""); const [erroPdf, setErroPdf] = useState("");
+  const [eq, setEq] = useState<Equipa>(equipaVazia); const canal = useRef<BroadcastChannel | null>(null);
+  useEffect(() => { canal.current = abrirCanal(); return () => { canal.current?.close(); canal.current = null; }; }, []);
+  // Envia o estado para o monitor do instrutor (outra janela) sempre que muda.
+  useEffect(() => {
+    const c = canal.current; if (!c) return;
+    if (!s) { c.postMessage({ tipo: "fim-sessao" } satisfies MsgCanal); return; }
+    const ciclo = s.cpr && s.cicloInicio !== null ? Math.max(0, 120 - (s.t - s.cicloInicio)) : null;
+    c.postMessage({ tipo: "estado", titulo: s.sc.titulo, t: s.t, rhythm: s.rhythm, cpr: s.cpr, ligado: s.monitor || s.pads, v: vitais(s), ciclo, analisar: devePesquisarRitmo(s), ev: s.ev.slice(-10), fim: s.fim, causa: s.cause ? CAUSAS[s.cause].nome : null, adrenalinaHa: s.adrUltima !== null ? s.t - s.adrUltima : null, choques: s.shocks } satisfies MsgCanal);
+  }, [s]);
   const iniciar = (c: Scenario) => { guardado.current = false; setPausa(false); setEnergia(c.ped ? pedDoses(c.ped.peso).energia : 200); setS(init(c, Date.now() % 1e6)); };
   useEffect(() => {
     if (!s || s.fim || pausa) return;
@@ -22,7 +33,7 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
   }, [!!s, s?.fim, pausa, vel]);
   const d = s?.fim ? debrief(s) : null;
   useEffect(() => {
-    if (s?.fim && d && !guardado.current) { guardado.current = true; guardarSessao({ data: Date.now(), cenario: s.sc.titulo, pontos: d.pontos, resultado: d.resultado, fracao: s.sc.pulso ? null : fracaoTotal(s), tempoCompressao: s.cprFirst, tempoChoque: s.primeiroChoque, erros: s.erros.length }); }
+    if (s?.fim && d && !guardado.current) { guardado.current = true; guardarSessao({ data: Date.now(), cenario: s.sc.titulo, pontos: d.pontos, resultado: d.resultado, fracao: s.sc.pulso ? null : fracaoTotal(s), tempoCompressao: s.cprFirst, tempoChoque: s.primeiroChoque, erros: s.erros.length, duracao: Math.round(s.t), equipa: equipa.trim() || undefined, closedLoop: temEquipa(eq) ? pontuacaoEquipa(eq) : undefined, codigos: [...new Set(s.erros)] }); }
   }, [s?.fim]);
   const logRef = useRef<HTMLDivElement>(null); useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [s?.ev.length]);
 
@@ -31,6 +42,7 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
       <div className="sim-head glass">
         <h3>Escolha um cenário</h3>
         <p className="hint">Cenários fictícios. O motor decide a fisiologia; nada é gerado por IA. Algoritmo: ERC (ver nota na aba «Algoritmos»).</p>
+        <button className="btn" onClick={() => window.open("#/monitor", "scc-monitor", "popup,width=1200,height=760")} title="Abre uma janela com o monitor para arrastar para o projetor/2.º ecrã">🖥 Abrir monitor do instrutor (2.º ecrã)</button>
       </div>
       <div className="sim-grid">
         {[...SCENARIOS, null].map((c: Scenario | null) => {
@@ -66,8 +78,16 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
         {par && <span className="badge warn">Compressões {s.cpr ? "ativas" : "PARADAS"}</span>}
         <label className="hint">Velocidade <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "4px 6px" }} value={vel} onChange={(e) => setVel(Number(e.target.value))}><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select></label>
         <button className="btn" onClick={() => setPausa(!pausa)} disabled={!!s.fim}>{pausa ? "Retomar relógio" : "Pausar relógio"}</button>
+        <button className="btn" onClick={() => window.open("#/monitor", "scc-monitor", "popup,width=1200,height=760")}>🖥 Monitor do instrutor</button>
         <button className="btn" onClick={() => setS(null)}>Sair</button>
       </div>
+      <details className="card eq-painel">
+        <summary><strong>👥 Modo equipa</strong> <span className="hint">papéis e comunicação em circuito fechado{temEquipa(eq) ? ` · ${pontuacaoEquipa(eq)}/${CHECKLIST.length}` : ""}</span></summary>
+        <p className="hint">Atribua os papéis (iniciais ou nomes de formandos, nunca de doentes). O formador assinala os comportamentos observados; entram no relatório de debriefing.</p>
+        <div className="eq-papeis">{PAPEIS.map((p) => <label key={p.id}>{p.nome}<input value={eq.papeis[p.id] ?? ""} onChange={(e) => setEq({ ...eq, papeis: { ...eq.papeis, [p.id]: e.target.value } })} /></label>)}</div>
+        <div className="eq-check">{CHECKLIST.map((c) => <label key={c.id}><input type="checkbox" checked={!!eq.check[c.id]} onChange={(e) => setEq({ ...eq, check: { ...eq.check, [c.id]: e.target.checked } })} /> {c.txt}</label>)}</div>
+        <label className="eq-notas">Observações do formador<textarea rows={2} value={eq.notas} onChange={(e) => setEq({ ...eq, notas: e.target.value })} /></label>
+      </details>
       <Monitor rhythm={s.rhythm} cpr={s.cpr} ligado={ligado} v={v} />
       {!s.fim && (
         <div className="card" style={{ display: "grid", gap: 10 }}>
@@ -113,8 +133,8 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
           <div className="form" style={{ maxWidth: "none", margin: "10px 0" }}>
             <label>Participantes / equipa (opcional, aparece no relatório; não escreva dados de doentes)<input value={equipa} onChange={(e) => setEquipa(e.target.value)} placeholder="Ex.: Equipa B — turno da manhã" /></label>
           </div>
-          <button className="btn" onClick={() => { setErroPdf(""); try { imprimir(`Debriefing — ${s.sc.titulo}`, relatorioMd(s, d, equipa)); } catch (e: any) { setErroPdf(e.message); } }}>🖨 Relatório de debriefing (PDF)</button>{" "}
-          <button className="btn" onClick={() => baixar(`debriefing-${nomeFicheiro(s.sc.titulo)}.md`, relatorioMd(s, d, equipa), "text/markdown")}>⬇ Relatório (Markdown)</button>{" "}
+          <button className="btn" onClick={() => { setErroPdf(""); try { imprimir(`Debriefing — ${s.sc.titulo}`, relatorioMd(s, d, equipa, equipaMd(eq))); } catch (e: any) { setErroPdf(e.message); } }}>🖨 Relatório de debriefing (PDF)</button>{" "}
+          <button className="btn" onClick={() => baixar(`debriefing-${nomeFicheiro(s.sc.titulo)}.md`, relatorioMd(s, d, equipa, equipaMd(eq)), "text/markdown")}>⬇ Relatório (Markdown)</button>{" "}
           {erroPdf && <span className="badge err" role="alert">{erroPdf}</span>}
           <button className="btn" onClick={() => onMentor(resumoTexto(s, d))}>Discutir com o mentor</button>{" "}
           <button className="btn" onClick={() => setS(null)}>Novo cenário</button>
