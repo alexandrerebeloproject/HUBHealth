@@ -10,11 +10,14 @@ export default function QuizParticipante({ cfg }: { cfg: Config }) {
   const r = corrigir(v, resp);
   const msg = mensagemResultado(cfg.titulo, nome, r, codigoResultado(cfg, nome, v, resp));
   const resp_n = resp.filter((x) => x !== undefined).length;
+  const nomeOk = nome.trim().length >= 2; const [aviso, setAviso] = useState(false);
+  const terminar = () => { if (!nomeOk) { setAviso(true); document.getElementById("quiz-nome")?.focus(); window.scrollTo({ top: 0, behavior: "smooth" }); return; } setNome(nome.trim()); setFim(true); };
   return (
     <div style={{ maxWidth: 760, margin: "0 auto", padding: 16 }}>
       <h1 style={{ fontSize: "1.4rem" }}>{cfg.titulo}</h1>
       <p className="hint">Exercício de formação baseado nas ERC Guidelines 2025; não substitui a formação certificada. Não escreva dados de doentes. As respostas ficam apenas neste dispositivo; só envia o resultado se carregar num dos botões de envio.</p>
-      <div className="form"><label>O seu nome (opcional)<input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" /></label></div>
+      <div className="form"><label>O seu nome (obrigatório)<input id="quiz-nome" value={nome} required aria-required="true" aria-invalid={aviso && !nomeOk} disabled={fim} onChange={(e) => setNome(e.target.value)} autoComplete="off" placeholder="Nome e apelido" /></label>
+        {aviso && !nomeOk && <p className="badge err" role="alert">Escreva o seu nome antes de terminar: o organizador precisa dele para registar o resultado.</p>}</div>
       {v.map((q, i) => (
         <div className="card" key={q.id} style={{ marginTop: 12 }}>
           <p><b>{i + 1}.</b> {q.q} <span className="badge">{q.cat}</span></p>
@@ -30,7 +33,7 @@ export default function QuizParticipante({ cfg }: { cfg: Config }) {
         </div>
       ))}
       {!fim ? (
-        <p><button className="btn" onClick={() => setFim(true)}>Terminar ({resp_n}/{v.length} respondidas)</button></p>
+        <p><button className="btn" onClick={terminar}>Terminar ({resp_n}/{v.length} respondidas)</button>{!nomeOk && <span className="hint"> · falta o nome</span>}</p>
       ) : (
         <div className="card" style={{ marginTop: 12 }}>
           <h2>Resultado: {r.certas}/{r.total} ({r.pct}%)</h2>
