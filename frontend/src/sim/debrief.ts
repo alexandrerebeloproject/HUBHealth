@@ -26,6 +26,10 @@ export const ERRO: Record<string, { texto: string; ref: string; peso: number }> 
   dae_indisponivel: { texto: "Usou DAE ainda não disponível", ref: "Peça o DAE e continue as compressões até chegar.", peso: 2 },
   sem_fluxo: { texto: "4 min sem compressões", ref: "Sem compressões, a sobrevivência desce 10% por minuto.", peso: 40 },
   pacing_indevido: { texto: "Pacing sem indicação", ref: "Pacing é para bradicardia instável refratária à atropina.", peso: 4 },
+  ordem_sbv_ped: { texto: "Compressões sem as 5 insuflações iniciais (pediatria)", ref: "ERC PLS: na criança/lactente, abrir a via aérea e fazer 5 insuflações iniciais antes das compressões (15:2 para quem tem treino pediátrico).", peso: 6 },
+  energia_ped: { texto: "Energia de choque excessiva para o peso", ref: "ERC PLS: 4 J/kg em todos os choques; considerar escalar até 8 J/kg (máx. 360 J) só na FV refratária.", peso: 6 },
+  atropina_ped: { texto: "Atropina na bradicardia hipóxica pediátrica", ref: "Na criança a bradicardia é sobretudo hipóxica: oxigenar e ventilar; atropina só na bradicardia vagal.", peso: 5 },
+  brady_ped_sem_o2: { texto: "Compressões antes de oxigenar/ventilar na bradicardia pediátrica", ref: "ERC PLS: ventilar com O₂; iniciar compressões se FC <60/min com sinais de má perfusão apesar de ventilação eficaz.", peso: 5 },
   inf_indevida: { texto: "Perfusão de adrenalina sem indicação", ref: "Reserva-se para bradicardia instável refratária.", peso: 4 },
 };
 
@@ -43,6 +47,7 @@ export function debrief(s: State): Debrief {
     if (choc) m.push({ nome: "Tempo até ao 1.º choque", valor: mmss(s.primeiroChoque), alvo: "o mais cedo possível (IHCA <3:00, ERC 2025)", ok: s.primeiroChoque !== null && s.primeiroChoque <= 180 });
     else m.push({ nome: "Tempo até à 1.ª adrenalina", valor: mmss(s.primeiraAdr), alvo: "logo que possível (≤ 3:00)", ok: s.sc.modo === "sbv" ? null : s.primeiraAdr !== null && s.primeiraAdr <= 180 });
     m.push({ nome: "Pedido de ajuda / 112", valor: mmss(s.ajuda), alvo: "nos primeiros 60 s", ok: s.ajuda !== null && s.ajuda <= 60 });
+    if (s.sc.ped) m.push({ nome: "5 insuflações iniciais", valor: mmss(s.resgate), alvo: "antes das compressões (pediatria)", ok: s.sc.modo === "sbv" ? s.resgate !== null && (s.cprFirst === null || s.resgate <= s.cprFirst) : null });
     if (s.cause) m.push({ nome: "Causa reversível tratada", valor: s.causeTreated ? "sim" : "não", alvo: "identificar (4H/4T) em ritmos não chocáveis", ok: choc ? null : s.causeTreated });
     m.push({ nome: "Choques / adrenalina / antiarrítmico", valor: `${s.shocks} / ${s.adr} / ${s.amio + s.lido}`, alvo: "segundo o algoritmo", ok: null });
   } else {
@@ -61,4 +66,25 @@ export function debrief(s: State): Debrief {
 
 export function resumoTexto(s: State, d: Debrief): string {
   return `Cenário de simulação (fictício): ${s.sc.titulo}. Resultado: ${d.resultado}; pontuação ${d.pontos}/100.\nMétricas: ${d.metricas.map((m) => `${m.nome} ${m.valor}`).join("; ")}.\nErros: ${d.erros.length ? d.erros.map((e) => `${e.texto} (×${e.n})`).join("; ") : "nenhum"}.\nPode fazer o debriefing comigo, com perguntas socráticas e referência às guidelines ERC?`;
+}
+
+/** Relatório de debriefing em Markdown (para imprimir / guardar em PDF). */
+export function relatorioMd(s: State, d: Debrief, participantes = ""): string {
+  const mm = (t: number) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, "0")}`;
+  const l = [
+    `# Relatório de debriefing — ${s.sc.titulo}`, "",
+    `_${new Date().toLocaleString("pt-PT")} · Cenário fictício de formação · HUBHealth (não é uma avaliação clínica)_`, "",
+    ...(participantes.trim() ? [`**Participantes / equipa:** ${participantes.trim()}`, ""] : []),
+    `**Cenário:** ${s.sc.resumo}`, "",
+    ...(s.sc.ped ? [`**Doente pediátrico:** ${s.sc.ped.idade}, ≈${s.sc.ped.peso} kg (doses por peso).`, ""] : []),
+    `## Resultado`, "", `- ${d.resultado} · duração ${mm(s.t)}`, `- Pontuação do exercício: **${d.pontos}/100 — ${d.nota}**`, "",
+    `## Métricas`, "", ...d.metricas.map((m) => `- ${m.ok === null ? "•" : m.ok ? "✔" : "⚠"} **${m.nome}:** ${m.valor} (alvo: ${m.alvo})`), "",
+    `## Erros e porquê`, "", ...(d.erros.length ? d.erros.map((e) => `- **${e.texto}**${e.n > 1 ? ` (×${e.n})` : ""} — ${e.ref}`) : ["- Sem erros assinalados."]), "",
+    ...(d.causa ? [`## Causa oculta`, "", `- ${d.causa}`, ""] : []),
+    ...(s.fim === "ROSC" ? [`## Cuidados pós-reanimação assinalados`, "", `- ${s.posRosc.length} item(ns): ${s.posRosc.join(", ") || "nenhum"}`, ""] : []),
+    `## Perguntas de reflexão`, "", ...d.perguntas.map((q) => `- ${q}`), "",
+    `## Cronologia`, "", ...s.ev.map((e) => `- ${mm(e.t)} · ${e.tipo === "erro" ? "✘ " : e.tipo === "aviso" ? "⚠ " : e.tipo === "ok" ? "✔ " : ""}${e.texto}`), "",
+    `## Notas do formador`, "", "- ", "- ", "",
+  ];
+  return l.join("\n");
 }

@@ -33,9 +33,10 @@ export function vitais(s: State): Vitais {
   const par = emParagem(s); const etco2 = s.capno ? (par ? (s.cpr ? 12 : 4) : 38) : null;
   if (par) return { ...vazio, fc: s.rhythm === "PEA" ? 48 : s.rhythm === "ORG" ? 78 : s.rhythm === "pVT" ? 190 : null, etco2 };
   switch (s.rhythm) {
-    case "BRADI": return { fc: 32, spo2: 91, pas: 72, pad: 40, etco2 };
+    case "BRADI": return s.sc.ped ? { fc: 50, spo2: 78, pas: 68, pad: 38, etco2 } : { fc: 32, spo2: 91, pas: 72, pad: 40, etco2 };
     case "TACHI": return { fc: 180, spo2: 92, pas: 78, pad: 45, etco2 };
     case "VF": return { ...vazio, etco2 };
-    default: return { fc: s.pacing ? 70 : 78, spo2: s.o2 && s.fim === "ROSC" ? 99 : 97, pas: s.fim === "ROSC" ? 108 : 118, pad: s.fim === "ROSC" ? 66 : 72, etco2 };
+    default: if (s.sc.ped && s.fim === "estavel") return { fc: 125, spo2: 95, pas: 92, pad: 55, etco2 };
+      return { fc: s.pacing ? 70 : 78, spo2: s.o2 && s.fim === "ROSC" ? 99 : 97, pas: s.fim === "ROSC" ? 108 : 118, pad: s.fim === "ROSC" ? 66 : 72, etco2 };
   }
 }

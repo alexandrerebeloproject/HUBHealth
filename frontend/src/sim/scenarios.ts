@@ -14,7 +14,7 @@ export const CAUSAS: Record<Cause, { nome: string; pista: string; tratamento: st
 };
 
 export interface Cfg { pChoque: number; pRosc: number; aedChegaEm: number; respondeAtropina: boolean }
-export interface Scenario { id: string; titulo: string; modo: Modo; resumo: string; ritmo: Rhythm; causa?: Cause; pulso: boolean; cfg?: Partial<Cfg> }
+export interface Scenario { id: string; titulo: string; modo: Modo; resumo: string; ritmo: Rhythm; causa?: Cause; pulso: boolean; cfg?: Partial<Cfg>; ped?: { peso: number; idade: string } }
 
 /** Cenários totalmente fictícios (sem dados de doentes reais). */
 export const SCENARIOS: Scenario[] = [
@@ -26,16 +26,28 @@ export const SCENARIOS: Scenario[] = [
   { id: "tachy", titulo: "Taquicardia de QRS largo instável", modo: "tachy", ritmo: "TACHI", pulso: true, resumo: "Homem de 63 anos com dor torácica e dispneia; FC 180/min regular de QRS largo, PA 78/45 mmHg, confuso." },
   { id: "sbv-fv", titulo: "SBV + DAE — vítima inconsciente (ritmo chocável)", modo: "sbv", ritmo: "VF", pulso: false, cfg: { aedChegaEm: 90 }, resumo: "Está num centro comercial. Um adulto cai à sua frente. Há pessoas por perto: pode pedir a alguém que traga o DAE (≈90 s). Se estivesse sozinho, só deveria ir buscá-lo se o conseguisse aplicar em 1 minuto; senão, começa a RCP." },
   { id: "sbv-asy", titulo: "SBV + DAE — vítima inconsciente (ritmo não chocável)", modo: "sbv", ritmo: "ASY", causa: "hipoxia", pulso: false, cfg: { aedChegaEm: 90 }, resumo: "Adulto encontrado inconsciente no ginásio. O DAE é trazido ao fim de 90 segundos: «choque não aconselhado»." },
+  // ---------- Pediatria (doses por peso: ERC PLS; ver nota) ----------
+  { id: "ped-sbv-lactente", titulo: "SBV pediátrico — lactente", modo: "sbv", ritmo: "ASY", causa: "hipoxia", pulso: false, ped: { peso: 7, idade: "6 meses" }, cfg: { aedChegaEm: 90 }, resumo: "Lactente de 6 meses (≈7 kg) encontrado no berço, flácido, cianosado, sem respiração normal. Está com outro adulto que pode ligar 112 e ir buscar o DAE (≈90 s)." },
+  { id: "ped-sav-asy", titulo: "SAV pediátrico — assistolia (afogamento)", modo: "sav", ritmo: "ASY", causa: "hipoxia", pulso: false, ped: { peso: 16, idade: "4 anos" }, resumo: "Criança de 4 anos (≈16 kg) retirada de uma piscina, trazida ao SU sem sinais de vida. Na criança, a causa mais frequente de paragem é respiratória/hipóxica." },
+  { id: "ped-sav-fv", titulo: "SAV pediátrico — fibrilhação ventricular", modo: "sav", ritmo: "VF", pulso: false, ped: { peso: 26, idade: "8 anos" }, resumo: "Criança de 8 anos (≈26 kg) colapsa durante um jogo de futebol na escola; chega ao SU em paragem. Ritmo chocável é raro em pediatria mas possível (cardiopatia, commotio cordis)." },
+  { id: "ped-brady", titulo: "Bradicardia pediátrica (hipóxia)", modo: "brady", ritmo: "BRADI", causa: "hipoxia", pulso: true, ped: { peso: 12, idade: "2 anos" }, cfg: { respondeAtropina: false }, resumo: "Criança de 2 anos (≈12 kg) com bronquiolite grave, exausta, SpO₂ 78%, FC 50/min, pálida e hipotónica. Na criança, a bradicardia é quase sempre consequência de hipóxia." },
 ];
+
+/** Doses pediátricas por peso (ERC Paediatric Life Support): calculadas, com máximo do adulto. */
+export const pedDoses = (kg: number) => ({
+  energia: Math.min(360, Math.round(4 * kg)), energiaMax: Math.min(360, Math.round(8 * kg)),
+  adrenalina: Math.min(1000, Math.round(10 * kg)), amiodarona: Math.min(300, Math.round(5 * kg)), lidocaina: Math.min(100, Math.round(1 * kg)),
+  fluidos: Math.round(10 * kg),
+});
 
 export function cenarioAleatorio(seed: number): Scenario {
   const r = (n: number) => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed % n; };
-  const lista = SCENARIOS.filter((s) => s.modo === "sav"); const base = lista[r(lista.length)];
+  const lista = SCENARIOS.filter((s) => s.modo === "sav" && !s.ped); const base = lista[r(lista.length)];
   const causas = Object.keys(CAUSAS) as Cause[]; const nova = base.ritmo === "VF" || base.ritmo === "pVT" ? base.causa : causas[r(causas.length)];
   return { ...base, id: "aleatorio", titulo: `Aleatório — ${base.ritmo}`, causa: nova, resumo: `${base.resumo} (cenário gerado automaticamente: causa oculta por descobrir)` };
 }
 
 export const GUIDELINE = {
   nome: "ERC Guidelines 2025 — SAV adulto (Soar et al., Resuscitation 215:110769) · SBV, pediatria e pós-reanimação (brochura 2025)",
-  nota: "SAV adulto conferido com o texto completo das ERC Guidelines 2025 Adult Advanced Life Support: adrenalina 1 mg após o 3.º choque (ritmo chocável) ou logo que possível (não chocável), repetir a cada 3–5 min; amiodarona 300 mg após o 3.º choque e 150 mg após o 5.º (lidocaína 100 mg + 50 mg como alternativa); 1.º choque ≥150 J bifásico; pausa peri-choque <5 s; pás ântero-laterais e, na FV refratária (≥3 choques), mudança de vetor (ântero-posterior); sem cálcio, bicarbonato ou corticoides por rotina; capnografia em onda para confirmar o tubo. SBV, pediatria e pós-reanimação seguem a brochura ERC 2025 para o público. Doses pediátricas e pós-ROSC detalhado não foram conferidos com os textos completos.",
+  nota: "SAV adulto conferido com o texto completo das ERC Guidelines 2025 Adult Advanced Life Support: adrenalina 1 mg após o 3.º choque (ritmo chocável) ou logo que possível (não chocável), repetir a cada 3–5 min; amiodarona 300 mg após o 3.º choque e 150 mg após o 5.º (lidocaína 100 mg + 50 mg como alternativa); 1.º choque ≥150 J bifásico; pausa peri-choque <5 s; pás ântero-laterais e, na FV refratária (≥3 choques), mudança de vetor (ântero-posterior); sem cálcio, bicarbonato ou corticoides por rotina; capnografia em onda para confirmar o tubo. SBV, pediatria e pós-reanimação seguem a brochura ERC 2025 para o público. Cenários pediátricos: doses por peso segundo o ERC Paediatric Life Support (4 J/kg; adrenalina 10 µg/kg; amiodarona 5 mg/kg; bólus de fluidos 10 ml/kg; 5 insuflações iniciais; 15:2) — não conferidas com o texto completo ERC 2025 de pediatria; confirmar antes de usar em formação formal. Pós-ROSC detalhado também não conferido.",
 };

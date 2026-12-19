@@ -1,4 +1,4 @@
-import { Cause, CAUSAS, Cfg, Rhythm, Scenario } from "./scenarios";
+import { Cause, CAUSAS, Cfg, pedDoses, Rhythm, Scenario } from "./scenarios";
 
 export const ARREST: Rhythm[] = ["VF", "pVT", "ASY", "PEA"];
 export const CHOCAVEL: Rhythm[] = ["VF", "pVT"];
@@ -6,7 +6,7 @@ export interface Ev { t: number; tipo: "ok" | "info" | "aviso" | "erro"; texto: 
 export interface State {
   sc: Scenario; cfg: Cfg; t: number; rhythm: Rhythm; pulse: boolean; cause?: Cause; causeTreated: boolean; rs: number;
   bls: { seguranca: number | null; estimular: number | null; via: number | null; resp: number | null; ligar112: number | null; pedirDae: number | null };
-  aedOn: boolean; monitor: boolean; pads: boolean; ajuda: number | null;
+  resgate: number | null; aedOn: boolean; monitor: boolean; pads: boolean; ajuda: number | null;
   cpr: boolean; cprFirst: number | null; cicloInicio: number | null; pausaDesde: number | null; pausas: number[];
   arrestT: number; cprT: number; noFlow: number; c0: { cpr: number; arrest: number };
   analisando: boolean; afastado: boolean; carga: number | null; airway: "nenhuma" | "mascara" | "SGA" | "TOT"; o2: boolean; capno: boolean; iv: boolean;
@@ -22,7 +22,7 @@ export const emParagem = (s: State) => !s.pulse && (ARREST.includes(s.rhythm) ||
 export function init(sc: Scenario, seed = 1): State {
   const cfg: Cfg = { pChoque: 0.8, pRosc: 0.85, aedChegaEm: 90, respondeAtropina: true, ...sc.cfg };
   return { sc, cfg, t: 0, rhythm: sc.ritmo, pulse: sc.pulso, cause: sc.causa, causeTreated: false, rs: seed >>> 0 || 1,
-    bls: { seguranca: null, estimular: null, via: null, resp: null, ligar112: null, pedirDae: null }, aedOn: false, monitor: false, pads: false, ajuda: null,
+    bls: { seguranca: null, estimular: null, via: null, resp: null, ligar112: null, pedirDae: null }, resgate: null, aedOn: false, monitor: false, pads: false, ajuda: null,
     cpr: false, cprFirst: null, cicloInicio: null, pausaDesde: null, pausas: [], arrestT: 0, cprT: 0, noFlow: 0, c0: { cpr: 0, arrest: 0 },
     analisando: false, afastado: false, carga: null, airway: "nenhuma", o2: false, capno: false, iv: false,
     shocks: 0, primeiroChoque: null, adr: 0, adrUltima: null, primeiraAdr: null, amio: 0, lido: 0, atro: 0, pacing: false, infAdr: false, apPads: false,
@@ -51,7 +51,7 @@ export const fracaoCiclo = (s: State) => (s.arrestT - s.c0.arrest > 0 ? (s.cprT 
 export const fracaoTotal = (s: State) => (s.arrestT > 0 ? s.cprT / s.arrestT : 0);
 
 export type Action =
-  | { a: "seguranca" | "estimular" | "via_aerea" | "respiracao" | "ligar112" | "pedir_dae" | "dae_ligar" | "chamar_ajuda" | "iniciar_cpr" | "parar_cpr" | "monitor" | "pads" | "analisar" | "afastar" | "pulso" | "iv" | "adrenalina" | "amiodarona" | "atropina" | "sga" | "tot" | "ventilar" | "capnografia" | "pacing" | "inf_adrenalina" | "pads_ap" | "lidocaina" | "calcio" | "bicarbonato" | "fluidos" | "concluir" }
+  | { a: "resgate" | "seguranca" | "estimular" | "via_aerea" | "respiracao" | "ligar112" | "pedir_dae" | "dae_ligar" | "chamar_ajuda" | "iniciar_cpr" | "parar_cpr" | "monitor" | "pads" | "analisar" | "afastar" | "pulso" | "iv" | "adrenalina" | "amiodarona" | "atropina" | "sga" | "tot" | "ventilar" | "capnografia" | "pacing" | "inf_adrenalina" | "pads_ap" | "lidocaina" | "calcio" | "bicarbonato" | "fluidos" | "concluir" }
   | { a: "carregar"; energia: number } | { a: "choque"; sync?: boolean } | { a: "causa"; causa: Cause } | { a: "posrosc"; item: string };
 
 export const POSROSC_ITENS = ["via_aerea", "o2_94_98", "pam", "ecg12", "icp", "febre", "uci"];
@@ -59,7 +59,15 @@ export const POSROSC_ITENS = ["via_aerea", "o2_94_98", "pam", "ecg12", "icp", "f
 export function act(s0: State, ac: Action): State {
   if (s0.fim && ac.a !== "concluir") return s0;
   const s = structuredClone(s0); const sbv = s.sc.modo === "sbv"; const parag = emParagem(s);
+  const ped = s.sc.ped; const D = ped ? pedDoses(ped.peso) : null;
   switch (ac.a) {
+    case "resgate":
+      if (!ped) { log(s, "info", "As 5 insuflações iniciais são do algoritmo pediátrico."); break; }
+      if (s.resgate !== null) { log(s, "info", "As 5 insuflações iniciais já foram feitas."); break; }
+      if (!parag) { log(s, "info", "Respira: não são necessárias insuflações de resgate."); break; }
+      s.resgate = s.t; s.o2 = true; log(s, "ok", "5 insuflações iniciais (observar a elevação do tórax).");
+      if (s.cause === "hipoxia" && s.sc.modo !== "sav" && !s.causeTreated) { s.causeTreated = true; s.causasTratadas.push("hipoxia"); }
+      break;
     case "seguranca": s.bls.seguranca ??= s.t; log(s, "ok", "Segurança verificada (local seguro para si e para a vítima)."); break;
     case "estimular": s.bls.estimular ??= s.t; log(s, "info", parag ? "Sem resposta: vítima inconsciente." : "Responde de forma lenta."); break;
     case "via_aerea": s.bls.via ??= s.t; log(s, "ok", "Via aérea aberta (extensão da cabeça e elevação do queixo)."); break;
@@ -72,9 +80,11 @@ export function act(s0: State, ac: Action): State {
     case "chamar_ajuda": s.ajuda ??= s.t; log(s, "ok", "Equipa de reanimação / carro de emergência chamados."); break;
     case "iniciar_cpr":
       if (sbv && (s.bls.seguranca === null || s.bls.estimular === null || s.bls.resp === null)) log(s, "erro", "Compressões iniciadas antes de verificar segurança, resposta e respiração (ordem do algoritmo SBV).", "ordem_sbv");
+      if (ped && sbv && s.resgate === null && parag && !s.cpr) log(s, "erro", "Pediatria: faça as 5 insuflações iniciais antes das compressões (a paragem na criança é quase sempre hipóxica).", "ordem_sbv_ped");
+      if (ped && s.sc.modo === "brady" && !s.o2) { log(s, "erro", "Bradicardia pediátrica: primeiro oxigenar e ventilar. Compressões só se FC <60/min com má perfusão apesar de ventilação eficaz.", "brady_ped_sem_o2"); break; }
       if (!parag) { log(s, "erro", "A vítima tem pulso/ritmo organizado: compressões desnecessárias.", "cpr_sem_indicacao"); break; }
       if (s.cpr) break; const retoma = s.pausaDesde !== null; pausaFim(s); s.cpr = true; s.cprFirst ??= s.t;
-      if (retoma || s.cicloInicio === null) novoCiclo(s); log(s, "ok", "Compressões 30:2 iniciadas (100–120/min, 5–6 cm).");
+      if (retoma || s.cicloInicio === null) novoCiclo(s); log(s, "ok", ped ? `Compressões 15:2 iniciadas (100–120/min, ⅓ do diâmetro ântero-posterior${ped.peso < 10 ? ", técnica dos 2 polegares" : ""}).` : "Compressões 30:2 iniciadas (100–120/min, 5–6 cm).");
       if (s.cprFirst === s.t) log(s, "info", `Tempo até à 1.ª compressão: ${s.t} s.`); break;
     case "parar_cpr": if (s.cpr) { pausaIni(s); log(s, "aviso", "Compressões interrompidas."); } break;
     case "pads_ap":
@@ -86,7 +96,10 @@ export function act(s0: State, ac: Action): State {
     case "analisar":
       if (!s.monitor && !s.pads) { log(s, "erro", "Sem monitor/pás não é possível ver o ritmo.", "sem_monitor"); break; }
       pausaIni(s); s.analisando = true; log(s, "info", `Ritmo: ${nomeRitmo(s.rhythm)}.${s.pulse ? "" : " Verifique pulso se ritmo organizado."}`); break;
-    case "carregar": if (!s.pads) { log(s, "erro", "Sem pás/elétrodos colocados.", "sem_pads"); break; } s.carga = ac.energia; log(s, "info", `Desfibrilhador carregado a ${ac.energia} J.`); break;
+    case "carregar": if (!s.pads) { log(s, "erro", "Sem pás/elétrodos colocados.", "sem_pads"); break; } s.carga = ac.energia; log(s, "info", `Desfibrilhador carregado a ${ac.energia} J${ped ? ` (${(ac.energia / ped.peso).toFixed(1).replace(".", ",")} J/kg)` : ""}.`);
+      if (ped && D && ac.energia > D.energiaMax) log(s, "erro", `Energia excessiva para ${ped.peso} kg: alvo 4 J/kg ≈ ${D.energia} J (máx. 8 J/kg na FV refratária).`, "energia_ped");
+      else if (ped && D && s.rhythm !== "TACHI" && Math.abs(ac.energia - D.energia) / D.energia > 0.35 && s.shocks < 6) log(s, "aviso", `Pediatria: choque a 4 J/kg ≈ ${D.energia} J para ${ped.peso} kg.`);
+      break;
     case "afastar": s.afastado = true; log(s, "ok", "«Afastem-se!»: oxigénio retirado, ninguém em contacto."); break;
     case "choque": return choque(s, !!ac.sync);
     case "pulso": return pulso(s);
@@ -96,13 +109,13 @@ export function act(s0: State, ac: Action): State {
       if (!s.iv) { log(s, "erro", "Sem acesso EV/IO.", "sem_acesso"); break; }
       if (!CHOCAVEL.includes(s.rhythm)) { log(s, "erro", "Amiodarona só está indicada em FV/TVsp refratária.", "amio_indevida"); break; }
       if (s.shocks < 3) { log(s, "erro", "Amiodarona antes do 3.º choque.", "amio_cedo"); break; }
-      if (s.amio === 0) { s.amio = 1; log(s, "ok", "Amiodarona 300 mg EV."); } else if (s.amio === 1 && s.shocks >= 5) { s.amio = 2; log(s, "ok", "Amiodarona 150 mg EV (após o 5.º choque)."); } else log(s, "erro", "Dose de amiodarona fora do esquema (300 mg após o 3.º choque; 150 mg após o 5.º).", "amio_dose"); break;
+      if (s.amio === 0) { s.amio = 1; log(s, "ok", D ? `Amiodarona ${D.amiodarona} mg EV/IO (5 mg/kg).` : "Amiodarona 300 mg EV."); } else if (s.amio === 1 && s.shocks >= 5) { s.amio = 2; log(s, "ok", D ? `Amiodarona ${D.amiodarona} mg EV/IO (5 mg/kg, após o 5.º choque).` : "Amiodarona 150 mg EV (após o 5.º choque)."); } else log(s, "erro", "Dose de amiodarona fora do esquema (300 mg após o 3.º choque; 150 mg após o 5.º).", "amio_dose"); break;
     case "lidocaina":
       if (!s.iv) { log(s, "erro", "Sem acesso EV/IO.", "sem_acesso"); break; }
       if (!CHOCAVEL.includes(s.rhythm)) { log(s, "erro", "Antiarrítmico só em FV/TVsp refratária.", "amio_indevida"); break; }
       if (s.shocks < 3) { log(s, "erro", "Antiarrítmico antes do 3.º choque.", "amio_cedo"); break; }
       if (s.amio > 0 && s.lido === 0) { log(s, "erro", "Já recebeu amiodarona: não misture antiarrítmicos sem indicação.", "amio_dose"); break; }
-      if (s.lido === 0) { s.lido = 1; log(s, "ok", "Lidocaína 100 mg EV (alternativa à amiodarona)."); } else if (s.lido === 1 && s.shocks >= 5) { s.lido = 2; log(s, "ok", "Lidocaína 50 mg EV adicional (após o 5.º choque)."); } else log(s, "erro", "Dose fora do esquema (100 mg após o 3.º choque; 50 mg após o 5.º).", "amio_dose"); break;
+      if (s.lido === 0) { s.lido = 1; log(s, "ok", D ? `Lidocaína ${D.lidocaina} mg EV/IO (1 mg/kg, alternativa à amiodarona).` : "Lidocaína 100 mg EV (alternativa à amiodarona)."); } else if (s.lido === 1 && s.shocks >= 5) { s.lido = 2; log(s, "ok", "Lidocaína 50 mg EV adicional (após o 5.º choque)."); } else log(s, "erro", "Dose fora do esquema (100 mg após o 3.º choque; 50 mg após o 5.º).", "amio_dose"); break;
     case "calcio": case "bicarbonato": {
       const nome = ac.a === "calcio" ? "Cálcio" : "Bicarbonato de sódio";
       if (!s.iv) { log(s, "erro", "Sem acesso EV/IO.", "sem_acesso"); break; }
@@ -111,9 +124,10 @@ export function act(s0: State, ac: Action): State {
       else log(s, "erro", `${nome} não deve ser dado por rotina na paragem cardíaca (ERC 2025): só em indicações muito específicas.`, "calcio_bic_rotina"); break; }
     case "fluidos":
       if (!emParagem(s)) { log(s, "info", "Fluidos EV conforme a situação clínica."); break; }
-      if (s.cause === "hipovolemia") { log(s, "ok", "Fluidos (cristaloide isotónico) durante a RCP: indicados na paragem por hipovolemia."); if (!s.causeTreated) { s.causeTreated = true; s.causasTratadas.push("hipovolemia"); } }
+      if (s.cause === "hipovolemia") { log(s, "ok", D ? `Bólus de cristaloide ${D.fluidos} ml (10 ml/kg): indicado na paragem por hipovolemia.` : "Fluidos (cristaloide isotónico) durante a RCP: indicados na paragem por hipovolemia."); if (!s.causeTreated) { s.causeTreated = true; s.causasTratadas.push("hipovolemia"); } }
       else log(s, "erro", "Fluidos durante a RCP só se a paragem for causada por hipovolemia (ERC 2025).", "fluidos_sem_indicacao"); break;
     case "atropina":
+      if (ped && s.rhythm === "BRADI") { log(s, "erro", "Bradicardia pediátrica hipóxica: a atropina não trata a causa (reserva-se à bradicardia vagal). Oxigenar e ventilar primeiro.", "atropina_ped"); break; }
       if (s.rhythm !== "BRADI") { log(s, "erro", "Atropina não indicada neste ritmo.", "atropina_indevida"); break; }
       if (!s.iv) { log(s, "erro", "Sem acesso EV.", "sem_acesso"); break; }
       if (s.atro >= 6) { log(s, "aviso", "Dose máxima de atropina (3 mg) atingida."); break; }
@@ -127,7 +141,8 @@ export function act(s0: State, ac: Action): State {
       s.infAdr = true; s.rhythm = "SINUS"; s.fim = "estavel"; s.fimT = s.t; log(s, "ok", "Perfusão de adrenalina 2–10 µg/min: FC 70/min, PA a subir."); break;
     case "sga": s.airway = "SGA"; log(s, "ok", "Dispositivo supraglótico colocado."); break;
     case "tot": s.airway = "TOT"; if (!s.capno) log(s, "erro", "Tubo colocado sem capnografia em onda: o traçado sustentado de EtCO₂ é obrigatório para excluir posição esofágica.", "tot_sem_capno"); else log(s, "ok", "Tubo endotraqueal colocado e confirmado por capnografia em onda."); break;
-    case "ventilar": s.o2 = true; if (s.airway === "nenhuma") s.airway = "mascara"; log(s, "ok", "Ventilação com O₂ a 100% (insuflador manual)."); if (s.cause === "hipoxia" && !s.causeTreated) { s.causeTreated = true; s.causasTratadas.push("hipoxia"); log(s, "ok", "Hipóxia corrigida."); } break;
+    case "ventilar": s.o2 = true; if (s.airway === "nenhuma") s.airway = "mascara"; log(s, "ok", "Ventilação com O₂ a 100% (insuflador manual).");
+      if (ped && s.sc.modo === "brady" && s.rhythm === "BRADI") { s.rhythm = "SINUS"; s.fim = "estavel"; s.fimT = s.t; s.causeTreated = true; s.causasTratadas.push("hipoxia"); log(s, "ok", "Com oxigenação e ventilação eficazes: FC sobe para 125/min, SpO₂ 95%, melhor perfusão."); break; } if (s.cause === "hipoxia" && !s.causeTreated) { s.causeTreated = true; s.causasTratadas.push("hipoxia"); log(s, "ok", "Hipóxia corrigida."); } break;
     case "capnografia": s.capno = true; log(s, "ok", "Capnografia ligada."); break;
     case "causa": return tratarCausa(s, ac.causa);
     case "posrosc":
@@ -151,7 +166,7 @@ function choque(s: State, sync: boolean): State {
   }
   if (sync && CHOCAVEL.includes(s.rhythm)) { log(s, "erro", "Modo sincronizado em FV/TVsp: o desfibrilhador não descarrega (sem onda R). Desative o sync.", "sync_em_fv"); return s; }
   if (!CHOCAVEL.includes(s.rhythm)) { log(s, "erro", `Choque em ritmo não chocável (${nomeRitmo(s.rhythm)}).`, "choque_nao_chocavel"); return s; }
-  s.shocks += 1; s.primeiroChoque ??= s.t; if (e < 150 && s.shocks === 1) log(s, "aviso", "Primeiro choque bifásico: pelo menos 150 J (130–150 J em pulsado). Em dúvida, use a energia máxima."); else if (e < 150) log(s, "aviso", "Considere escalar a energia após um choque falhado.");
+  s.shocks += 1; s.primeiroChoque ??= s.t; if (s.sc.ped) { /* energia já avaliada ao carregar (J/kg) */ } else if (e < 150 && s.shocks === 1) log(s, "aviso", "Primeiro choque bifásico: pelo menos 150 J (130–150 J em pulsado). Em dúvida, use a energia máxima."); else if (e < 150) log(s, "aviso", "Considere escalar a energia após um choque falhado.");
   if (rand(s) < s.cfg.pChoque) { s.rhythm = "ORG"; log(s, "ok", `Choque ${s.shocks} (${e} J): ritmo organizado no monitor. Retome compressões já; pulso só ao fim do ciclo.`); }
   else log(s, "aviso", `Choque ${s.shocks} (${e} J): mantém ${nomeRitmo(s.rhythm)}. Retome compressões já.`);
   if (!s.apPads && s.shocks === 3 && CHOCAVEL.includes(s.rhythm)) log(s, "aviso", "FV refratária (3 choques seguidos): confirme as pás ântero-laterais (apical sob a axila, linha média axilar), prepare pás novas no próximo ciclo e considere mudar o vetor para ântero-posterior (ERC 2025). Não use duplo choque sequencial por rotina.");
@@ -175,7 +190,7 @@ function adrenalina(s: State): State {
   if (!emParagem(s) && s.rhythm !== "ORG") { log(s, "erro", "Adrenalina em bolus 1 mg só em paragem cardíaca.", "adr_indevida"); return s; }
   if (CHOCAVEL.includes(s.rhythm) && s.shocks < 3) log(s, "erro", "Adrenalina em ritmo chocável antes do 3.º choque (esquema ERC: após o 3.º choque).", "adr_cedo_fv");
   if (s.adrUltima !== null && s.t - s.adrUltima < 180) log(s, "erro", `Adrenalina repetida ao fim de ${Math.round(s.t - s.adrUltima)} s (intervalo 3–5 min).`, "adr_intervalo");
-  s.adr += 1; s.adrUltima = s.t; s.primeiraAdr ??= s.t; log(s, "ok", `Adrenalina 1 mg EV (dose ${s.adr}).`); return s;
+  s.adr += 1; s.adrUltima = s.t; s.primeiraAdr ??= s.t; log(s, "ok", s.sc.ped ? `Adrenalina ${pedDoses(s.sc.ped.peso).adrenalina} µg EV/IO (10 µg/kg; dose ${s.adr}).` : `Adrenalina 1 mg EV (dose ${s.adr}).`); return s;
 }
 
 function tratarCausa(s: State, c: Cause): State {
