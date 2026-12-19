@@ -1,0 +1,45 @@
+import { expect, test } from "./ajuda";
+
+test("calculadora: favorito e histórico", async ({ page }) => {
+  await page.goto("./#/geral/2");
+  await page.getByRole("button", { name: "Marcar qSOFA como favorita" }).click();
+  await expect(page.locator(".calc-lista")).toContainText("★ Favoritas");
+  await page.locator(".calc-chip .calc-nome", { hasText: /^qSOFA$/ }).first().click();
+  await page.getByLabel(/Frequência respiratória/).fill("24");
+  await page.getByLabel(/TA sistólica/).fill("95");
+  await page.getByRole("button", { name: "Calcular qSOFA" }).click();
+  await expect(page.locator(".calc-hist")).toContainText("qSOFA: 2");
+});
+
+test("simulação pediátrica até ao relatório de debriefing", async ({ page }) => {
+  await page.goto("./#/simulacao");
+  await page.getByRole("button", { name: /Bradicardia pediátrica/ }).click();
+  await expect(page.getByText(/2 anos · 12 kg/)).toBeVisible();
+  await page.getByRole("button", { name: /Oxigenar e ventilar/ }).click();
+  await expect(page.getByText(/debriefing/i).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Relatório de debriefing \(PDF\)/ })).toBeVisible();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Relatório \(Markdown\)/ }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^debriefing-.*\.md$/);
+});
+
+test("quiz: participante responde e o organizador regista o resultado", async ({ page, context }) => {
+  await page.goto("./#/simulacao");
+  await page.getByRole("tab", { name: "Quiz" }).click();
+  await page.getByLabel("Número de questões").selectOption("10");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copiar ligação" }).click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const p2 = await context.newPage();
+  await p2.goto(link);
+  await p2.getByLabel(/O seu nome/).fill("Ana");
+  for (let i = 0; i < 10; i++) await p2.locator(`input[name=q${i}]`).first().check();
+  await p2.getByRole("button", { name: /Terminar/ }).click();
+  await p2.getByRole("button", { name: "Copiar resultado" }).click();
+  const msg = await p2.evaluate(() => navigator.clipboard.readText());
+  expect(msg).toMatch(/HHQ1\./);
+  await page.getByRole("tab", { name: "Resultados recebidos" }).click();
+  await page.getByPlaceholder(/Cole aqui/).fill(msg);
+  await page.getByRole("button", { name: "Registar resultados" }).click();
+  await expect(page.getByText("1 resultado(s) novo(s) registado(s).")).toBeVisible();
+  await expect(page.locator(".tab-res").first()).toContainText("Ana");
+});
