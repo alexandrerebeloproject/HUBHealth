@@ -553,3 +553,19 @@ mark[class^="c-"] { background: var(--hl); color: inherit; border-radius: 3px; }
 .qz-h-ico { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #0b2348; border: 1px solid rgba(120,220,255,.5); color: var(--cyan); flex-shrink: 0; }
 .qz-h-ico .ico { width: 14px; height: 14px; }
 .qz-h-editada .qz-h-ico, .qz-h-removida .qz-h-ico { color: #ffc94d; } .qz-h-resultados .qz-h-ico { color: #7ee2a8; } .qz-h-apagados .qz-h-ico { color: #ff8a80; }
+/* Botões-ligação sem sublinhado e linhas de botões que não se tocam */
+a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.ev-barra .btn, .ev-barra .ci-btn { margin: 0; }
+/* Zona «Enviar» do quiz */
+.envio { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 8px 0 14px; }
+.envio-grupo { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; border-radius: 14px; background: rgba(4, 20, 50, .45); border: 1px solid rgba(120, 200, 255, .18); }
+.envio-grupo h4 { margin: 0 0 2px; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(214, 230, 255, .7); }
+.envio-btn { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 10px; font: inherit; font-weight: 600; font-size: .95rem; text-align: left; text-decoration: none; cursor: pointer;
+  color: #e8f4ff; background: rgba(255, 255, 255, .06); border: 1px solid rgba(140, 210, 255, .35); transition: background .15s, border-color .15s, transform .15s; }
+.envio-btn:hover, .envio-btn:focus-visible { background: rgba(76, 201, 240, .18); border-color: rgba(120, 220, 255, .85); outline: none; transform: translateY(-1px); }
+.envio-btn .ico { width: 1.25em; height: 1.25em; color: var(--cyan); }
+.envio-btn small { font-weight: 400; opacity: .75; }
+.envio-btn.principal { background: linear-gradient(135deg, #25d366, #128c7e); border-color: transparent; color: #fff; }
+.envio-btn.principal .ico { color: #fff; }
+.envio-btn.principal:hover { filter: brightness(1.08); }
+.envio-btn.envio-sec { width: auto; display: inline-flex; }
