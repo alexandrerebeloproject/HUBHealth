@@ -28,26 +28,47 @@ test("simulação: sem cenários pediátricos, regenerar e relatório de debrief
   expect(dl.suggestedFilename()).toMatch(/^debriefing-.*\.md$/);
 });
 
-test("quiz: participante responde e o organizador regista o resultado", async ({ page, context }) => {
+test("quiz: nome obrigatório, resultado guardado no cartão do quiz, editar pergunta e histórico", async ({ page, context }) => {
   await page.goto("./#/simulacao");
   await page.getByRole("tab", { name: "Quiz" }).click();
+  await page.getByLabel("Título").fill("Quiz turno A");
   await page.getByLabel("Número de questões").selectOption("10");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Copiar ligação" }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
   const p2 = await context.newPage();
   await p2.goto(link);
-  await p2.getByLabel(/O seu nome/).fill("Ana");
   for (let i = 0; i < 10; i++) await p2.locator(`input[name=q${i}]`).first().check();
+  await p2.getByRole("button", { name: /Terminar/ }).click();
+  await expect(p2.getByRole("alert")).toContainText("Escreva o seu nome");
+  await expect(p2.getByRole("button", { name: "Copiar resultado" })).toHaveCount(0);
+  await p2.getByLabel(/O seu nome/).fill("Ana Silva");
   await p2.getByRole("button", { name: /Terminar/ }).click();
   await p2.getByRole("button", { name: "Copiar resultado" }).click();
   const msg = await p2.evaluate(() => navigator.clipboard.readText());
   expect(msg).toMatch(/HHQ1\./);
-  await page.getByRole("tab", { name: "Resultados recebidos" }).click();
-  await page.getByPlaceholder(/Cole aqui/).fill(msg);
-  await page.getByRole("button", { name: "Registar resultados" }).click();
+  await page.getByRole("tab", { name: "Os meus quizzes" }).click();
+  await page.getByPlaceholder(/Cole aqui/).first().fill(msg);
+  await page.getByRole("button", { name: "Registar resultados" }).first().click();
   await expect(page.getByText("1 resultado(s) novo(s) registado(s).")).toBeVisible();
-  await expect(page.locator(".tab-res").first()).toContainText("Ana");
+  // fica guardado: depois de recarregar continua no cartão, sem voltar a colar
+  await page.reload();
+  await page.getByRole("tab", { name: "Quiz" }).click();
+  await page.getByRole("tab", { name: "Os meus quizzes" }).click();
+  const card = page.locator(".qz-card", { hasText: "Quiz turno A" });
+  await expect(card).toContainText("1 participante");
+  await card.click();
+  await page.getByRole("tab", { name: /Resultados/ }).click();
+  await expect(page.locator(".tab-res").first()).toContainText("Ana Silva");
+  await page.getByRole("tab", { name: "Perguntas", exact: true }).click();
+  await page.locator(".qz-perg li").first().getByRole("button", { name: /Editar/ }).click();
+  await page.locator(".qz-edit textarea").fill("Pergunta revista pela equipa?");
+  await page.getByRole("button", { name: "Guardar alterações" }).click();
+  await expect(page.locator(".qz-perg li").first()).toContainText("Pergunta revista pela equipa?");
+  await page.getByRole("tab", { name: /Histórico/ }).click();
+  await expect(page.locator(".qz-hist")).toContainText("Pergunta editada (enunciado)");
+  await expect(page.locator(".qz-hist")).toContainText("1 resultado(s) registado(s): Ana Silva");
+  await expect(page.locator(".qz-hist")).toContainText("Ligação copiada");
 });
 
 test("árvore de decisão e verificador de fármacos", async ({ page }) => {

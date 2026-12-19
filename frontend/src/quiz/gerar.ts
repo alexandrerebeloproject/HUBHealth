@@ -58,7 +58,7 @@ export function corrigir(v: QuestaoVista[], resp: (number | undefined)[]): Resul
 }
 export function mensagemResultado(titulo: string, nome: string, r: Resultado, codigo = ""): string {
   const cats = Object.entries(r.porCat).map(([c, [a, b]]) => `${c} ${a}/${b}`).join(" · ");
-  return `Quiz «${titulo}»\nParticipante: ${nome || "(sem nome)"}\nResultado: ${r.certas}/${r.total} (${r.pct}%)\n${cats}${codigo ? `\n\nCódigo (para o organizador registar): ${codigo}` : ""}`;
+  return `Quiz «${titulo}»\nParticipante: ${nome.trim() || "(sem nome)"}\nResultado: ${r.certas}/${r.total} (${r.pct}%)\n${cats}${codigo ? `\n\nCódigo (para o organizador registar): ${codigo}` : ""}`;
 }
 
 /** Código compacto do resultado (o organizador cola-o na app para ter estatísticas por questão). */
@@ -90,13 +90,13 @@ export function htmlAutonomo(c: Config, banco: Questao[] = BANCO): string {
   return `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(c.titulo)}</title>
 <style>body{font:16px system-ui,sans-serif;max-width:720px;margin:0 auto;padding:16px;line-height:1.45;color:#111}h1{font-size:1.3rem}.q{border:1px solid #ccc;border-radius:10px;padding:12px;margin:12px 0}label{display:block;padding:6px;border-radius:6px;cursor:pointer}label:hover{background:#eef}button{font:inherit;padding:10px 16px;border-radius:8px;border:0;background:#0a58ca;color:#fff;margin:4px 4px 4px 0;cursor:pointer}.ok{background:#e6f6e6}.ko{background:#fde8e8}small{color:#555}</style></head><body>
 <h1>${esc(c.titulo)}</h1><p><small>Exercício de formação; não substitui a formação certificada. Não escreva dados de doentes.</small></p>
-<p><label style="cursor:auto">Nome: <input id="n" style="font:inherit;padding:6px;width:60%"></label></p><div id="qs"></div><button id="b">Terminar e ver resultado</button><div id="r"></div>
+<p><label style="cursor:auto">Nome (obrigatório): <input id="n" required placeholder="Nome e apelido" style="font:inherit;padding:6px;width:60%"></label></p><div id="qs"></div><button id="b">Terminar e ver resultado</button><div id="r"></div>
 <script>const D=${dados},A=[];const qs=document.getElementById("qs");
 D.q.forEach((q,i)=>{const d=document.createElement("div");d.className="q";d.id="q"+i;const h=document.createElement("div");h.innerHTML="<b>"+(i+1)+".</b> ";h.append(q.q);d.append(h);
 q.opcoes.forEach((o,j)=>{const l=document.createElement("label");const r=document.createElement("input");r.type="radio";r.name="q"+i;r.onchange=()=>A[i]=j;l.append(r," "+o);d.append(l)});qs.append(d)});
-document.getElementById("b").onclick=()=>{let c=0;const P={};D.q.forEach((q,i)=>{const ok=A[i]===q.certa;if(ok)c++;P[q.cat]=P[q.cat]||[0,0];P[q.cat][1]++;if(ok)P[q.cat][0]++;
+document.getElementById("b").onclick=()=>{const ni=document.getElementById("n");if(ni.value.trim().length<2){alert("Escreva o seu nome antes de terminar.");ni.focus();return}ni.disabled=true;let c=0;const P={};D.q.forEach((q,i)=>{const ok=A[i]===q.certa;if(ok)c++;P[q.cat]=P[q.cat]||[0,0];P[q.cat][1]++;if(ok)P[q.cat][0]++;
 if(D.m){const d=document.getElementById("q"+i);d.querySelectorAll("label").forEach((l,j)=>{if(j===q.certa)l.className="ok";else if(j===A[i])l.className="ko"});const e=document.createElement("small");e.textContent=(ok?"✓ Certo. ":"✗ Errado. ")+q.e;d.append(e)}});
-const pct=Math.round(c/D.q.length*100),n=document.getElementById("n").value||"(sem nome)";const bin=new TextEncoder().encode(JSON.stringify({t:D.t,s:D.s,n:n.slice(0,60),q:D.q.map(q=>q.id),k:D.q.map((q,i)=>A[i]===q.certa?"1":"0").join("")}));let bs="";bin.forEach(x=>bs+=String.fromCharCode(x));const cod="HHQ1."+btoa(bs).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");const t="Quiz «"+D.t+"»\\nParticipante: "+n+"\\nResultado: "+c+"/"+D.q.length+" ("+pct+"%)\\n"+Object.entries(P).map(([k,v])=>k+" "+v[0]+"/"+v[1]).join(" · ")+"\\n\\nCódigo (para o organizador registar): "+cod;
+const pct=Math.round(c/D.q.length*100),n=document.getElementById("n").value.trim();const bin=new TextEncoder().encode(JSON.stringify({t:D.t,s:D.s,n:n.slice(0,60),q:D.q.map(q=>q.id),k:D.q.map((q,i)=>A[i]===q.certa?"1":"0").join("")}));let bs="";bin.forEach(x=>bs+=String.fromCharCode(x));const cod="HHQ1."+btoa(bs).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");const t="Quiz «"+D.t+"»\\nParticipante: "+n+"\\nResultado: "+c+"/"+D.q.length+" ("+pct+"%)\\n"+Object.entries(P).map(([k,v])=>k+" "+v[0]+"/"+v[1]).join(" · ")+"\\n\\nCódigo (para o organizador registar): "+cod;
 const r=document.getElementById("r");r.innerHTML="<h2>"+c+"/"+D.q.length+" ("+pct+"%)</h2>";
 const w=document.createElement("button");w.textContent="Enviar por WhatsApp";w.onclick=()=>open("https://wa.me/"+D.w+"?text="+encodeURIComponent(t));
 const m=document.createElement("button");m.textContent="Enviar por email";m.onclick=()=>location.href="mailto:"+D.e+"?subject="+encodeURIComponent("Resultado: "+D.t)+"&body="+encodeURIComponent(t);

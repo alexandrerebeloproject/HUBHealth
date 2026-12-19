@@ -18,12 +18,16 @@ export interface Registo extends CodigoRes { recebido: number }
 export const resultados = (): Registo[] => rd<Registo[]>(KR, []);
 const chave = (r: CodigoRes) => `${r.t}|${r.s}|${r.n}|${r.k}|${r.q.join(",")}`;
 /** Junta códigos novos (ignora repetidos). Devolve quantos foram acrescentados. */
-export function registarCodigos(l: CodigoRes[]): number {
+export const registarCodigos = (l: CodigoRes[]): number => registarNovos(l).length;
+/** Igual, mas devolve os registos acrescentados. */
+export function registarNovos(l: CodigoRes[]): Registo[] {
   const atual = resultados(); const vistos = new Set(atual.map(chave)); const novos: Registo[] = [];
   for (const r of l) { const k = chave(r); if (!vistos.has(k)) { vistos.add(k); novos.push({ ...r, recebido: Date.now() }); } }
   if (novos.length) { localStorage.setItem(KR, JSON.stringify([...atual, ...novos])); ev(); }
-  return novos.length;
+  return novos;
 }
+/** Junta resultados de uma cópia de segurança (sem duplicar). */
+export function juntarResultados(l: Registo[]): number { return registarNovos(l.filter((r) => r && typeof r.k === "string" && Array.isArray(r.q))).length; }
 export const apagarResultados = (t: string, s: number) => { localStorage.setItem(KR, JSON.stringify(resultados().filter((r) => !(r.t === t && r.s === s)))); ev(); };
 
 /** Grupos de resultados por quiz (título + conjunto). */

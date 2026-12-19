@@ -534,3 +534,22 @@ mark[class^="c-"] { background: var(--hl); color: inherit; border-radius: 3px; }
 @keyframes regen-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes novo-titulo { 0% { background: rgba(76, 201, 240, .45); box-shadow: 0 0 0 6px rgba(76, 201, 240, .45); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
 @media (prefers-reduced-motion: reduce) { .spinner, .ico-gira { animation-duration: 2.4s; } .treino-novo { animation: none; } }
+/* Arquivo de quizzes */
+.qz { display: grid; gap: 12px; }
+.qz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 10px; }
+.qz-card { text-align: left; color: var(--text); cursor: pointer; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px; min-height: 140px; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.04)); transition: transform .2s, border-color .2s; font: inherit; }
+.qz-card:hover, .qz-card:focus-visible { transform: translateY(-3px); border-color: rgba(120,220,255,.8); outline: none; }
+.qz-card b { font-size: 1.02rem; overflow-wrap: anywhere; }
+.qz-data { align-self: flex-start; font-size: .7rem; letter-spacing: .08em; padding: 2px 9px; border-radius: 999px; background: rgba(76,201,240,.22); border: 1px solid rgba(76,201,240,.55); }
+.qz-meta { font-size: .85rem; color: #d6e6ff; }
+.qz-card i { margin-top: auto; font-style: normal; font-size: .72rem; letter-spacing: .12em; color: var(--cyan); }
+.qz-perg > li { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+.qz-perg p { margin: 3px 0; }
+.qz-certa { color: #7ee2a8; }
+.qz-edit { background: rgba(2,14,38,.4); border-radius: 10px; padding: 10px; }
+.qz-hist { list-style: none; padding: 0; margin: 0; border-left: 2px solid rgba(120,220,255,.35); margin-left: 12px; }
+.qz-hist li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0 10px 0; position: relative; left: -13px; }
+.qz-hist li > div { display: flex; flex-direction: column; }
+.qz-h-ico { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #0b2348; border: 1px solid rgba(120,220,255,.5); color: var(--cyan); flex-shrink: 0; }
+.qz-h-ico .ico { width: 14px; height: 14px; }
+.qz-h-editada .qz-h-ico, .qz-h-removida .qz-h-ico { color: #ffc94d; } .qz-h-resultados .qz-h-ico { color: #7ee2a8; } .qz-h-apagados .qz-h-ico { color: #ff8a80; }
