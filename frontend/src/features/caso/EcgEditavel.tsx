@@ -6,8 +6,8 @@ import { ECG_VAZIO, EcgCampos, EcgExtraido } from "./ecgExtract";
 
 const emit = (name: string, detail?: unknown) => window.dispatchEvent(new CustomEvent(name, { detail }));
 type Estado = "idle" | "a-extrair" | "erro";
-const ROT: Record<keyof EcgCampos, string> = { fc: "FC (bpm)", regular: "Ritmo", ondaP: "Onda P", pr: "PR (ms)", qrs: "QRS (ms)", qt: "QT (ms)", eixo: "Eixo", st: "Segmento ST" };
-const OPC: Partial<Record<keyof EcgCampos, [string, string][]>> = {
+export const ROT: Record<keyof EcgCampos, string> = { fc: "FC (bpm)", regular: "Ritmo", ondaP: "Onda P", pr: "PR (ms)", qrs: "QRS (ms)", qt: "QT (ms)", eixo: "Eixo", st: "Segmento ST" };
+export const OPC: Partial<Record<keyof EcgCampos, [string, string][]>> = {
   regular: [["regular", "Regular"], ["irregular", "Irregular"]], ondaP: [["presente", "Presente antes de cada QRS"], ["ausente", "Ausente / não identificável"]],
   eixo: [["normal", "Normal"], ["esquerdo", "Desvio esquerdo"], ["direito", "Desvio direito"], ["extremo", "Extremo (noroeste)"]], st: [["normal", "Sem desvio"], ["supra", "Supradesnivelamento"], ["infra", "Infradesnivelamento / T invertida"]],
 };

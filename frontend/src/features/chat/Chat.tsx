@@ -49,6 +49,8 @@ export function badCites(text: string, n: number): number[] {
 
 const newConv = (profile: string): Conversation => ({ id: crypto.randomUUID(), profile, title: "Nova conversa", updated: Date.now(), messages: [] });
 
+const modeloDe = (s: { gemini_model: string; ollama_model: string }, p: string) => (p === "gemini" ? s.gemini_model : s.ollama_model);
+
 export default function Chat({ profileId }: { profileId: string }) {
   const profile = PROFILES[profileId];
   const [list, setList] = useState<Conversation[]>([]);
@@ -65,7 +67,8 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [anexMsg, setAnexMsg] = useState("");
   const [notice, setNotice] = useState("");
   const [used, setUsed] = useState("");
-  const [filtro, setFiltro] = useState(""); const [ren, setRen] = useState<{ id: string; t: string } | null>(null); const [copiado, setCopiado] = useState(-1); const [ocr, setOcr] = useState<{ i: number; p: number; e: string } | null>(null);
+  const [filtro, setFiltro] = useState(""); const [ren, setRen] = useState<{ id: string; t: string } | null>(null); const [seg, setSeg] = useState<number | null>(null); const [segTxt, setSegTxt] = useState("");
+  const [copiado, setCopiado] = useState(-1); const [ocr, setOcr] = useState<{ i: number; p: number; e: string } | null>(null);
   async function extrairTexto(i: number) {
     const a = anexos[i]; if (!a || ocr) return; setOcr({ i, p: 0, e: "A iniciar" }); setAnexMsg("");
     try {
@@ -126,10 +129,28 @@ export default function Chat({ profileId }: { profileId: string }) {
       const { fallback } = pickProvider(s);
       setError({ text: err.message, canFallback: !!fallback && err.kind !== "key" && s.provider !== "ollama" });
     }
-    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text, sources, log: log.events }] : c.messages };
+    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text, sources, log: log.events, provider, modelo: modeloDe(s, provider), t: Date.now() }] : c.messages };
     setConv(final); setLive([]);
     if (final.messages.length) await saveConversation(final).then(refresh).catch(() => {});
     setBusy(false);
+  }
+
+  /** Segunda opinião: o outro modelo (Gemini ↔ Ollama) responde à mesma pergunta e compara com a 1.ª resposta. */
+  async function segundaOpiniao(i: number) {
+    const m = conv.messages[i]; const s0 = loadSettings(); const temGemini = !!(s0.gemini_api_key && s0.gemini_model);
+    const prim = m.provider ?? used ?? pickProvider(s0).primary.name;
+    const outro: "gemini" | "ollama" = prim === "gemini" ? "ollama" : "gemini";
+    if (outro === "gemini" && !temGemini) { setError({ text: "Para a 2.ª opinião é preciso ter os dois modelos: configure o Gemini (chave e modelo) nas Definições.", canFallback: false }); return; }
+    const s = { ...s0, provider: outro };
+    setSeg(i); setError(null); abort.current = new AbortController();
+    const sys = `${profile.prompt}\n\nÉs uma SEGUNDA OPINIÃO independente. Responde à última pergunta do utilizador com o teu próprio raciocínio. No fim acrescenta a secção "### Concordância com a 1.ª resposta" com: pontos de acordo, pontos de desacordo (e porquê) e o que nenhuma das duas respostas considerou.\n\n1.ª resposta (de outro modelo):\n"""${m.content.slice(0, 8000)}"""`;
+    let texto = "";
+    try {
+      const r = await callLLM(s, sys, conv.messages.slice(0, i), { signal: abort.current.signal, onToken: (t) => { texto += t; setSegTxt(texto); } });
+      const nova: Conversation = { ...conv, updated: Date.now(), messages: conv.messages.map((x, j) => (j === i ? { ...x, segunda: { provider: r.provider, modelo: modeloDe(s, r.provider), texto: r.text, t: Date.now() } } : x)) };
+      setConv(nova); await saveConversation(nova).then(refresh).catch(() => {});
+    } catch (e) { setError({ text: e instanceof LLMError ? e.message : "Erro na 2.ª opinião.", canFallback: false }); }
+    setSeg(null); setSegTxt("");
   }
 
   async function runCaso(c: Conversation) {
@@ -229,8 +250,17 @@ export default function Chat({ profileId }: { profileId: string }) {
                 <div className="msg-acoes">
                   <button className="ci-btn" onClick={() => copiar(i, m.content)} title="Copiar texto">{copiado === i ? "✓ Copiado" : "⧉ Copiar"}</button>
                   {m.role === "assistant" && i === ultimaResp && <button className="ci-btn" onClick={regenerar} title="Pedir de novo a resposta">↻ Regenerar</button>}
+                  {m.role === "assistant" && !m.caso && !m.segunda && seg === null && <button className="ci-btn" onClick={() => segundaOpiniao(i)} title="O outro modelo (Gemini ↔ Ollama) responde à mesma pergunta e compara">⚖ 2.ª opinião</button>}
                   {m.role === "user" && (i === ultimaResp || i === ultimaResp - 1) && <button className="ci-btn" onClick={editarUltima} title="Editar e reenviar esta pergunta">✎ Editar</button>}
                 </div>
+              )}
+              {(m.segunda || seg === i) && (
+                <details className="segunda" open>
+                  <summary>⚖ 2.ª opinião {m.segunda ? `— ${m.segunda.provider === "gemini" ? "Gemini" : "Ollama"} (${m.segunda.modelo})` : "— a gerar…"}</summary>
+                  <Markdown text={m.segunda?.texto ?? segTxt ?? ""} />
+                  {seg === i && <button className="ci-btn" onClick={() => abort.current?.abort()}>Parar</button>}
+                  <p className="hint">A 2.ª opinião usa a mesma conversa mas não volta a pesquisar fontes. Divergências são sinal para verificar nas fontes, não para escolher a resposta que mais agrada.</p>
+                </details>
               )}
               {m.log && m.log.length > 0 && <ActivityLog events={m.log} live={false} />}
               {!m.caso && m.sources && m.sources.length > 0 && m.content && (
