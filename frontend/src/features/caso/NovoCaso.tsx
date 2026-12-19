@@ -12,6 +12,7 @@ import { LABS, flagValue } from "../../caso/labs";
 import { Attachment, LLMError } from "../../llm/types";
 import { usePasteFiles } from "../../lib/paste";
 import { ACCEPT, dataUrl, fileToAttachment, totalOk } from "../../lib/files";
+import { base64ParaBlob, ocrImagem } from "../../lib/ocr";
 import { Conversation, loadSettings, saveConversation } from "../../lib/store";
 import ActivityLog from "../chat/ActivityLog";
 import CaseView from "../chat/CaseView";
@@ -59,6 +60,16 @@ export default function NovoCaso() {
       const r = await callLLM(s, "És um assistente de leitura de exames clínicos. Sê rigoroso e prudente.", [{ role: "user", content: VISION_PROMPT(kinds[i]), attachments: [anexos[i]] }], { retries: 1 });
       setLeitura(i, { nome: `${kinds[i]} (${anexos[i].name})`, texto: r.text.trim(), confirmada: false }); setMsg("Leitura gerada. Reveja, corrija e confirme antes de analisar o caso.");
     } catch (e) { setMsg(e instanceof LLMError ? e.message : "Erro ao ler o exame."); }
+    setBusy(false);
+  }
+
+  async function lerOcr(i: number) {
+    setBusy(true); setMsg("A extrair o texto localmente (OCR)…");
+    try {
+      const t = await ocrImagem(base64ParaBlob(anexos[i].data, anexos[i].mime), (p, e) => setMsg(`${e}… ${Math.round(p * 100)}%`));
+      if (t) { setLeitura(i, { nome: `${kinds[i]} (${anexos[i].name})`, texto: t, confirmada: false }); setMsg("Texto extraído (OCR local). Reveja e corrija antes de confirmar: o OCR pode trocar números."); }
+      else setMsg("Não foi encontrado texto legível (o OCR não lê traçados de ECG nem imagens: use «Ler com IA»).");
+    } catch (e: any) { setMsg(`Não foi possível extrair o texto: ${e?.message ?? e}`); }
     setBusy(false);
   }
 
@@ -122,7 +133,7 @@ export default function NovoCaso() {
             <div style={{ flex: 1, minWidth: 260, display: "grid", gap: 6 }}>
               <strong>{a.name}</strong>
               <select className="search" value={kinds[i]} onChange={(e) => setKinds(kinds.map((k, j) => (j === i ? e.target.value : k)))}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select>
-              <div style={{ display: "flex", gap: 8 }}><button className="btn" disabled={busy} onClick={() => lerComIA(i)}>Ler com IA</button><button className="src" onClick={() => remover(i)}>remover</button></div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="btn" disabled={busy} onClick={() => lerComIA(i)}>Ler com IA</button>{a.mime.startsWith("image/") && <button className="btn" disabled={busy} title="Extrai só o texto impresso (relatórios, análises), aqui no computador; nada é enviado" onClick={() => lerOcr(i)}>🔤 Extrair texto (local)</button>}<button className="src" onClick={() => remover(i)}>remover</button></div>
               <textarea className="search" rows={4} placeholder="Leitura (gerada pela IA ou escrita por si). Corrija o que for necessário." value={f.leituras[i]?.texto ?? ""} onChange={(e) => setLeitura(i, { texto: e.target.value, confirmada: false })} />
               <label className="hint"><input type="checkbox" disabled={!f.leituras[i]?.texto.trim()} checked={!!f.leituras[i]?.confirmada} onChange={(e) => setLeitura(i, { confirmada: e.target.checked })} /> Revi e corrigi esta leitura — integrar na análise</label>
             </div>

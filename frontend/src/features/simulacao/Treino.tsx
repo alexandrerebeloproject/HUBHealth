@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { act, Action, advance, devePesquisarRitmo, emParagem, init, POSROSC_ITENS, State } from "../../sim/engine";
 import { vitais } from "../../sim/ecg";
-import { debrief, resumoTexto } from "../../sim/debrief";
+import { debrief, relatorioMd, resumoTexto } from "../../sim/debrief";
+import { imprimir } from "../../memoria/pdf";
+import { baixar, nomeFicheiro } from "../../lib/baixar";
 import { guardarSessao } from "../../sim/sessoes";
-import { CAUSAS, Cause, cenarioAleatorio, SCENARIOS, Scenario } from "../../sim/scenarios";
+import { CAUSAS, Cause, cenarioAleatorio, pedDoses, SCENARIOS, Scenario } from "../../sim/scenarios";
 import { fracaoTotal } from "../../sim/engine";
 import Monitor from "./Monitor";
 
@@ -12,7 +14,8 @@ const POS: Record<string, string> = { via_aerea: "Via aérea avançada (intubaç
 
 export default function Treino({ onMentor }: { onMentor: (texto: string) => void }) {
   const [s, setS] = useState<State | null>(null); const [vel, setVel] = useState(1); const [pausa, setPausa] = useState(false);
-  const [energia, setEnergia] = useState(200); const [sync, setSync] = useState(false); const guardado = useRef(false);
+  const [energia, setEnergia] = useState(200); const [sync, setSync] = useState(false); const guardado = useRef(false); const [equipa, setEquipa] = useState(""); const [erroPdf, setErroPdf] = useState("");
+  const iniciar = (c: Scenario) => { guardado.current = false; setPausa(false); setEnergia(c.ped ? pedDoses(c.ped.peso).energia : 200); setS(init(c, Date.now() % 1e6)); };
   useEffect(() => {
     if (!s || s.fim || pausa) return;
     const id = setInterval(() => setS((x) => (x && !x.fim ? advance(x, vel) : x)), 1000); return () => clearInterval(id);
@@ -31,13 +34,13 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
       </div>
       <div className="sim-grid">
         {[...SCENARIOS, null].map((c: Scenario | null) => {
-          const tag = !c ? "ALEATÓRIO" : c.modo === "sav" ? "SAV" : c.modo === "sbv" ? "SBV + DAE" : c.modo === "brady" ? "BRADICARDIA" : "TAQUICARDIA";
-          const ic = !c ? "🎲" : c.modo === "sbv" ? "🫀" : c.modo === "sav" ? "⚡" : "📈";
+          const tag = !c ? "ALEATÓRIO" : (c.ped ? "PEDIÁTRICO · " : "") + (c.modo === "sav" ? "SAV" : c.modo === "sbv" ? "SBV + DAE" : c.modo === "brady" ? "BRADICARDIA" : "TAQUICARDIA");
+          const ic = !c ? "🎲" : c.ped ? "🧸" : c.modo === "sbv" ? "🫀" : c.modo === "sav" ? "⚡" : "📈";
           return (
-            <button key={c?.id ?? "rand"} className={`sim-card glass m-${c?.modo ?? "rand"}`} onClick={() => { guardado.current = false; setPausa(false); setS(init(c ?? cenarioAleatorio(Date.now() % 100000), Date.now() % 1e6)); }}>
+            <button key={c?.id ?? "rand"} className={`sim-card glass m-${c?.modo ?? "rand"}`} onClick={() => iniciar(c ?? cenarioAleatorio(Date.now() % 100000))}>
               <span className="sim-ic" aria-hidden>{ic}</span>
               <span className="sim-tag">{tag}</span>
-              <b>{c ? c.titulo.replace(/^(SAV|SBV \+ DAE) — /, "").replace(/^./, (m) => m.toUpperCase()) : "Cenário aleatório"}</b>
+              <b>{c ? c.titulo.replace(/^(SAV|SBV \+ DAE|SAV pediátrico|SBV pediátrico) — /, "").replace(/^./, (m) => m.toUpperCase()) : "Cenário aleatório"}</b>
               <small>{c ? c.resumo : "Causa oculta por descobrir: ritmo e causa sorteados."}</small>
               <i>INICIAR ▸</i>
             </button>
@@ -51,12 +54,14 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
   const B = ({ a, children, off }: { a: Action; children: string; off?: boolean }) => <button className="btn" disabled={!!s.fim || off} onClick={() => go(a)}>{children}</button>;
   const par = emParagem(s); const modo = s.sc.modo; const ligado = s.monitor || s.pads; const v = vitais(s);
   const ciclo = s.cpr && s.cicloInicio !== null ? Math.max(0, 120 - (s.t - s.cicloInicio)) : null;
+  const P = s.sc.ped; const PD = P ? pedDoses(P.peso) : null;
+  const energias = PD && P ? [...new Set([1, 2, 4, 6, 8].map((k) => Math.min(360, Math.round(k * P.peso))))] : [70, 120, 130, 150, 200, 360];
   const fimTexto = s.fim === "ROSC" ? "ROSC" : s.fim === "estavel" ? "Doente estabilizado" : "Fim da sessão";
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <div className="card" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-        <strong>{s.sc.titulo}</strong><span className="badge">⏱ {mmss(s.t)}</span>
+        <strong>{s.sc.titulo}</strong><span className="badge">⏱ {mmss(s.t)}</span>{P && PD && <span className="badge" title="Doses calculadas por peso (ERC PLS)">🧸 {P.idade} · {P.peso} kg · choque {PD.energia} J · adrenalina {PD.adrenalina} µg</span>}
         {ciclo !== null && <span className={`badge ${devePesquisarRitmo(s) ? "err" : "ok"}`} role="status">{devePesquisarRitmo(s) ? "Ciclo de 2 min completo: ANALISAR RITMO" : `Próxima análise em ${mmss(ciclo)}`}</span>}
         {par && <span className="badge warn">Compressões {s.cpr ? "ativas" : "PARADAS"}</span>}
         <label className="hint">Velocidade <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "4px 6px" }} value={vel} onChange={(e) => setVel(Number(e.target.value))}><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select></label>
@@ -67,10 +72,10 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
       {!s.fim && (
         <div className="card" style={{ display: "grid", gap: 10 }}>
           {modo === "sbv" && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
-            <B a={{ a: "seguranca" }}>1. Segurança</B><B a={{ a: "estimular" }}>2. Estimular</B><B a={{ a: "via_aerea" }}>3. Abrir via aérea</B><B a={{ a: "respiracao" }}>4. Ver respiração (10 s)</B>
+            <B a={{ a: "seguranca" }}>1. Segurança</B><B a={{ a: "estimular" }}>2. Estimular</B><B a={{ a: "via_aerea" }}>3. Abrir via aérea</B><B a={{ a: "respiracao" }}>4. Ver respiração (10 s)</B>{P && <B a={{ a: "resgate" }}>5 insuflações iniciais</B>}
             <B a={{ a: "ligar112" }}>5. Ligar 112</B><B a={{ a: "pedir_dae" }}>6. Pedir DAE</B><B a={{ a: "dae_ligar" }}>Ligar DAE + pás</B></div>}
           <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
-            {(modo === "sav" || modo === "sbv") && <><B a={{ a: s.cpr ? "parar_cpr" : "iniciar_cpr" }}>{s.cpr ? "Parar compressões" : "Iniciar compressões 30:2"}</B>{modo === "sav" && <B a={{ a: "chamar_ajuda" }}>Chamar equipa/carro</B>}</>}
+            {(modo === "sav" || modo === "sbv") && <><B a={{ a: s.cpr ? "parar_cpr" : "iniciar_cpr" }}>{s.cpr ? "Parar compressões" : P ? "Iniciar compressões 15:2" : "Iniciar compressões 30:2"}</B>{modo === "sav" && <B a={{ a: "chamar_ajuda" }}>Chamar equipa/carro</B>}{modo === "sav" && P && <B a={{ a: "resgate" }}>5 insuflações iniciais</B>}</>}
             {modo !== "sbv" && <><B a={{ a: "monitor" }}>Ligar monitor</B><B a={{ a: "pads" }}>Colocar pás</B></>}
             <B a={{ a: "analisar" }}>Analisar ritmo</B>
             {modo !== "sbv" && <B a={{ a: "iv" }}>Acesso EV/IO</B>}
@@ -78,13 +83,13 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
           </div>
           <div className="tabs" style={{ padding: 0, flexWrap: "wrap", alignItems: "center" }}>
             <strong style={{ fontSize: ".85rem" }}>Desfibrilhador</strong>
-            <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" }} aria-label="Energia" value={energia} onChange={(e) => setEnergia(Number(e.target.value))}>{[70, 120, 130, 150, 200, 360].map((e) => <option key={e} value={e}>{e} J</option>)}</select>
+            <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" }} aria-label="Energia" value={energia} onChange={(e) => setEnergia(Number(e.target.value))}>{energias.map((e) => <option key={e} value={e}>{e} J{P ? ` (${(e / P.peso).toFixed(1).replace(".", ",").replace(",0", "")} J/kg)` : ""}</option>)}</select>
             <label className="hint"><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> Sync</label>
             <B a={{ a: "carregar", energia }}>Carregar</B><B a={{ a: "afastar" }}>«Afastem-se!»</B>{modo === "sav" && <B a={{ a: "pads_ap" }}>Pás ântero-posteriores</B>}<B a={{ a: "choque", sync }} off={s.carga === null}>{`⚡ Choque${s.carga !== null ? ` (${s.carga} J)` : ""}`}</B>
           </div>
           {modo === "sav" && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
-            <B a={{ a: "adrenalina" }}>Adrenalina 1 mg</B><B a={{ a: "amiodarona" }}>Amiodarona (300/150 mg)</B><B a={{ a: "lidocaina" }}>Lidocaína (100+50 mg)</B><B a={{ a: "ventilar" }}>Ventilar O₂ 100%</B><B a={{ a: "sga" }}>Via aérea supraglótica</B><B a={{ a: "tot" }}>Tubo endotraqueal</B><B a={{ a: "capnografia" }}>Capnografia</B><B a={{ a: "fluidos" }}>Fluidos EV</B><B a={{ a: "calcio" }}>Cálcio EV</B><B a={{ a: "bicarbonato" }}>Bicarbonato</B></div>}
-          {(modo === "brady") && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}><B a={{ a: "atropina" }}>Atropina 500 µg</B><B a={{ a: "pacing" }}>Pacing transcutâneo</B><B a={{ a: "inf_adrenalina" }}>Perfusão de adrenalina</B><B a={{ a: "capnografia" }}>Capnografia</B></div>}
+            <B a={{ a: "adrenalina" }}>{PD ? `Adrenalina ${PD.adrenalina} µg (10 µg/kg)` : "Adrenalina 1 mg"}</B><B a={{ a: "amiodarona" }}>{PD ? `Amiodarona ${PD.amiodarona} mg (5 mg/kg)` : "Amiodarona (300/150 mg)"}</B><B a={{ a: "lidocaina" }}>{PD ? `Lidocaína ${PD.lidocaina} mg (1 mg/kg)` : "Lidocaína (100+50 mg)"}</B><B a={{ a: "ventilar" }}>Ventilar O₂ 100%</B><B a={{ a: "sga" }}>Via aérea supraglótica</B><B a={{ a: "tot" }}>Tubo endotraqueal</B><B a={{ a: "capnografia" }}>Capnografia</B><B a={{ a: "fluidos" }}>{PD ? `Bólus ${PD.fluidos} ml (10 ml/kg)` : "Fluidos EV"}</B><B a={{ a: "calcio" }}>Cálcio EV</B><B a={{ a: "bicarbonato" }}>Bicarbonato</B></div>}
+          {(modo === "brady") && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>{P && <><B a={{ a: "ventilar" }}>Oxigenar e ventilar (O₂ 100%)</B><B a={{ a: "iniciar_cpr" }}>Iniciar compressões 15:2</B></>}<B a={{ a: "atropina" }}>{P ? `Atropina ${Math.max(100, Math.min(500, Math.round(20 * P.peso)))} µg` : "Atropina 500 µg"}</B><B a={{ a: "pacing" }}>Pacing transcutâneo</B><B a={{ a: "inf_adrenalina" }}>Perfusão de adrenalina</B><B a={{ a: "capnografia" }}>Capnografia</B></div>}
           {modo === "sav" && <details><summary className="hint">Causas reversíveis (4H/4T): tratar</summary><div className="tabs" style={{ padding: 0, flexWrap: "wrap", marginTop: 8 }}>
             {(Object.keys(CAUSAS) as Cause[]).map((c) => <button key={c} className="btn" disabled={s.causasTratadas.includes(c)} title={CAUSAS[c].pista} onClick={() => go({ a: "causa", causa: c })}>{CAUSAS[c].nome}</button>)}</div></details>}
         </div>
@@ -105,6 +110,12 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
           {d.erros.length > 0 ? <><strong>Erros e porquê</strong><ul>{d.erros.map((e) => <li key={e.codigo}>{e.texto} {e.n > 1 ? `(×${e.n})` : ""} — <span className="hint">{e.ref}</span></li>)}</ul></> : <p>Sem erros assinalados. 👏</p>}
           {d.causa && <p><strong>Causa oculta:</strong> {d.causa}</p>}
           <strong>Perguntas de reflexão</strong><ul>{d.perguntas.map((q) => <li key={q}>{q}</li>)}</ul>
+          <div className="form" style={{ maxWidth: "none", margin: "10px 0" }}>
+            <label>Participantes / equipa (opcional, aparece no relatório; não escreva dados de doentes)<input value={equipa} onChange={(e) => setEquipa(e.target.value)} placeholder="Ex.: Equipa B — turno da manhã" /></label>
+          </div>
+          <button className="btn" onClick={() => { setErroPdf(""); try { imprimir(`Debriefing — ${s.sc.titulo}`, relatorioMd(s, d, equipa)); } catch (e: any) { setErroPdf(e.message); } }}>🖨 Relatório de debriefing (PDF)</button>{" "}
+          <button className="btn" onClick={() => baixar(`debriefing-${nomeFicheiro(s.sc.titulo)}.md`, relatorioMd(s, d, equipa), "text/markdown")}>⬇ Relatório (Markdown)</button>{" "}
+          {erroPdf && <span className="badge err" role="alert">{erroPdf}</span>}
           <button className="btn" onClick={() => onMentor(resumoTexto(s, d))}>Discutir com o mentor</button>{" "}
           <button className="btn" onClick={() => setS(null)}>Novo cenário</button>
         </div>

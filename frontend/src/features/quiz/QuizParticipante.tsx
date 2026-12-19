@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Config, vista, corrigir, mensagemResultado, linkWhatsApp, linkEmail } from "../../quiz/gerar";
+import { Config, vista, corrigir, mensagemResultado, linkWhatsApp, linkEmail, codigoResultado } from "../../quiz/gerar";
 
 export default function QuizParticipante({ cfg }: { cfg: Config }) {
   const v = useMemo(() => vista(cfg), [cfg]);
@@ -7,7 +7,7 @@ export default function QuizParticipante({ cfg }: { cfg: Config }) {
   const [nome, setNome] = useState("");
   const [fim, setFim] = useState(false);
   const r = corrigir(v, resp);
-  const msg = mensagemResultado(cfg.titulo, nome, r);
+  const msg = mensagemResultado(cfg.titulo, nome, r, codigoResultado(cfg, nome, v, resp));
   const resp_n = resp.filter((x) => x !== undefined).length;
   return (
     <div style={{ maxWidth: 760, margin: "0 auto", padding: 16 }}>

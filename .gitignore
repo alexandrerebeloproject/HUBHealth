@@ -6,3 +6,6 @@ __pycache__/
 dist/
 *.pyc
 config.json
+
+frontend/test-results/
+frontend/playwright-report/

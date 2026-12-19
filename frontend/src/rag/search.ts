@@ -1,8 +1,9 @@
 import { buildIndex, Index, search as bm25 } from "./bm25";
 import { allChunks, allDocs, ChunkRec, DocRec } from "./db";
+import { invalidarVetores, maisProximos, rrf } from "./semantica";
 
 let cache: { ix: Index; chunks: Map<number, ChunkRec>; docs: Map<number, DocRec> } | null = null;
-export const invalidateIndex = () => { cache = null; };
+export const invalidateIndex = () => { cache = null; invalidarVetores(); };
 
 async function ensure() {
   if (cache) return cache;
@@ -18,13 +19,26 @@ async function ensure() {
 
 export interface Hit { chunkId: number; score: number; text: string; page: number | null; doc: DocRec }
 
-/** Pesquisa híbrida simples: BM25 nos chunks (título com reforço); máx. 2 chunks por documento. */
-export async function searchLibrary(query: string, k = 6): Promise<Hit[]> {
+export interface Semantica { url: string; model: string; pergunta: string }
+export type ModoPesquisa = "palavras" | "híbrida";
+
+/** Pesquisa na biblioteca: BM25 (palavras, título com reforço) e, se houver vetores, também por significado
+ *  (embeddings do Ollama), fundidos por RRF. Máx. 2 excertos por documento. Sem Ollama → só palavras. */
+export async function searchLibrary(query: string, k = 6, sem?: Semantica, onModo?: (m: ModoPesquisa, aviso?: string) => void): Promise<Hit[]> {
   const c = await ensure();
   if (!c.ix.n) return [];
+  const pal = bm25(c.ix, query, Math.max(60, k * 6));
+  let ordem: { id: number; score: number }[] = pal; let modo: ModoPesquisa = "palavras"; let aviso: string | undefined;
+  if (sem) {
+    try {
+      const viz = await maisProximos(sem.url, sem.model, sem.pergunta, new Set(c.chunks.keys()));
+      if (viz.length) { ordem = rrf([pal.map((x) => x.id), viz]); modo = "híbrida"; } else aviso = "Ainda sem embeddings: pesquisa só por palavras.";
+    } catch (e: any) { aviso = `Pesquisa por significado indisponível (${e?.message ?? e}); usei só palavras.`; }
+  }
+  onModo?.(modo, aviso);
   const per = new Map<number, number>(); const out: Hit[] = [];
-  for (const r of bm25(c.ix, query, k * 6)) {
-    const ch = c.chunks.get(r.id)!; const doc = c.docs.get(ch.docId)!;
+  for (const r of ordem) {
+    const ch = c.chunks.get(r.id); if (!ch) continue; const doc = c.docs.get(ch.docId)!;
     if ((per.get(doc.id!) ?? 0) >= 2) continue;
     per.set(doc.id!, (per.get(doc.id!) ?? 0) + 1);
     out.push({ chunkId: r.id, score: r.score, text: ch.text, page: ch.page, doc });

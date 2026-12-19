@@ -7,6 +7,7 @@ export interface Settings {
   ollama_model: string;
   ollama_vision_model: string;
   ollama_embed_model: string;
+  semantic_search: boolean;
   use_library: boolean;
   use_external: boolean;
   sources: Record<string, boolean>;
@@ -23,6 +24,7 @@ export const DEFAULTS: Settings = {
   ollama_model: "qwen2.5:7b",
   ollama_vision_model: "gemma3:4b",
   ollama_embed_model: "bge-m3",
+  semantic_search: false,
   use_library: true,
   use_external: false,
   sources: { pubmed: true, pmc: false, clinicaltrials: false, semanticscholar: true, openalex: true, youtube: false },
@@ -101,7 +103,7 @@ export async function countFiles(): Promise<number> {
 }
 
 // ---- Conversas (IndexedDB) ----
-export interface Conversation { id: string; profile: string; title: string; updated: number; messages: { role: "user" | "assistant"; content: string; sources?: SourceRef[]; caso?: any; log?: any[]; attachments?: any[]; anexos?: string[] }[] }
+export interface Conversation { id: string; profile: string; title: string; updated: number; pinned?: boolean; messages: { role: "user" | "assistant"; content: string; sources?: SourceRef[]; caso?: any; log?: any[]; attachments?: any[]; anexos?: string[] }[] }
 export interface SourceRef { n: number; title: string; year: number | null; page: number | null; path: string; doi: string | null; type: string; url?: string; origin?: "local" | "externa" }
 
 async function convDb(): Promise<IDBDatabase> {

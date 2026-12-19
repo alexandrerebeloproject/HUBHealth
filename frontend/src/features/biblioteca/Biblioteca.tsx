@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePedido } from "../../lib/pedido";
 import { ItemMedia, Tipo, classificarLink, nomeVisivel, tituloDeUrl } from "../../media/itens";
 import { adicionar, atualizar, filtrar, guardarBlob, listar } from "../../media/store";
 import { TEMAS, linkNih3d, linkSketchfab, linkYoutube } from "../../media/sugestoes";
@@ -118,6 +119,7 @@ export default function Biblioteca() {
   const setAberto = (id: string | null) => { setAberto0(id); setN((x) => x + 1); }; const itens = useItens();
   const it = itens.find((x) => x.id === aberto) ?? null;
   const topo = useRef<HTMLDivElement>(null);
+  usePedido("media", (id) => { const x = listar().find((m) => m.id === id); if (x) { setTab(x.tipo === "video" ? 0 : 1); setAberto(id); } });
   useEffect(() => { if (aberto && n) topo.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [n]);
   return (
     <div className="sim-stage" ref={topo}>
