@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ItemMedia, nomeVisivel, urlEmbed, urlOriginal, fmtTempo, parseTempo } from "../../media/itens";
 import { atualizar, lerBlob, normEtiquetas, remover } from "../../media/store";
+import { Icone } from "../../lib/Icone";
 
 function useBlobUrl(chave: string | null) {
   const [url, setUrl] = useState<string | null>(null); const [erro, setErro] = useState("");
@@ -53,10 +54,10 @@ export default function Visualizador({ it, onFechar }: { it: ItemMedia; onFechar
         {it.origem === "link" && !/\.(glb|gltf)(\?|$)/i.test(it.ref) && (
           <div style={{ padding: 24, textAlign: "center", borderRadius: 12, background: "rgba(2,10,30,.5)" }}>
             <p>Este site não permite ser mostrado dentro da app (ou é um link curto/página). Abra-o numa nova janela.</p>
-            {orig && <a className="btn" href={orig} target="_blank" rel="noreferrer" style={{ display: "inline-block", textDecoration: "none" }}>Abrir no site ↗</a>}
+            {orig && <a className="btn" href={orig} target="_blank" rel="noreferrer" style={{ display: "inline-block", textDecoration: "none" }}>Abrir no site <Icone n="externo" /></a>}
             <p className="hint">Dica: para ver modelos do Sketchfab aqui dentro, use o endereço completo da página do modelo (contém «3d-models/…»), não um link curto nem uma coleção.</p>
           </div>)}
-        {orig && it.origem !== "link" && <p className="hint"><a href={orig} target="_blank" rel="noreferrer">Abrir no site de origem ↗</a></p>}
+        {orig && it.origem !== "link" && <p className="hint"><a href={orig} target="_blank" rel="noreferrer">Abrir no site de origem <Icone n="externo" /></a></p>}
       </div>
       <div className="form" style={{ maxWidth: "none" }}>
         <label>Título<input value={nomeVisivel(it.titulo)} onChange={(e) => atualizar(it.id, { titulo: e.target.value })} /></label>
@@ -68,8 +69,8 @@ export default function Visualizador({ it, onFechar }: { it: ItemMedia; onFechar
         <div style={{ marginTop: 10 }}>
           <strong>Marcadores de tempo</strong>
           <ul style={{ margin: "6px 0" }}>{it.marcas.map((m, i) => (
-            <li key={i}><button className="btn" style={{ padding: "2px 10px" }} onClick={() => irPara(m.t)}>▶ {fmtTempo(m.t)}</button> {m.texto}{" "}
-              <button className="btn" style={{ padding: "2px 8px" }} aria-label="Apagar marcador" onClick={() => atualizar(it.id, { marcas: it.marcas.filter((_, j) => j !== i) })}>✕</button></li>))}</ul>
+            <li key={i}><button className="btn" style={{ padding: "2px 10px" }} onClick={() => irPara(m.t)}><Icone n="reproduzir" /> {fmtTempo(m.t)}</button> {m.texto}{" "}
+              <button className="btn" style={{ padding: "2px 8px" }} aria-label="Apagar marcador" onClick={() => atualizar(it.id, { marcas: it.marcas.filter((_, j) => j !== i) })}><Icone n="errado" /></button></li>))}</ul>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <input aria-label="Tempo" placeholder={it.origem === "ficheiro" ? "tempo (vazio = atual)" : "tempo, ex.: 2:15"} value={tm} onChange={(e) => setTm(e.target.value)} style={{ width: 150 }} />
             <input aria-label="Descrição do marcador" placeholder="descrição, ex.: colocação das pás" value={tt} onChange={(e) => setTt(e.target.value)} style={{ flex: 1, minWidth: 200 }} />

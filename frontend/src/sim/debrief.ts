@@ -78,13 +78,13 @@ export function relatorioMd(s: State, d: Debrief, participantes = "", equipa = "
     `**Cenário:** ${s.sc.resumo}`, "",
     ...(s.sc.ped ? [`**Doente pediátrico:** ${s.sc.ped.idade}, ≈${s.sc.ped.peso} kg (doses por peso).`, ""] : []),
     `## Resultado`, "", `- ${d.resultado} · duração ${mm(s.t)}`, `- Pontuação do exercício: **${d.pontos}/100 — ${d.nota}**`, "",
-    `## Métricas`, "", ...d.metricas.map((m) => `- ${m.ok === null ? "•" : m.ok ? "✔" : "⚠"} **${m.nome}:** ${m.valor} (alvo: ${m.alvo})`), "",
+    `## Métricas`, "", ...d.metricas.map((m) => `- ${m.ok === null ? "•" : m.ok ? "✓" : "(!)"} **${m.nome}:** ${m.valor} (alvo: ${m.alvo})`), "",
     `## Erros e porquê`, "", ...(d.erros.length ? d.erros.map((e) => `- **${e.texto}**${e.n > 1 ? ` (×${e.n})` : ""} — ${e.ref}`) : ["- Sem erros assinalados."]), "",
     ...(d.causa ? [`## Causa oculta`, "", `- ${d.causa}`, ""] : []),
     ...(s.fim === "ROSC" ? [`## Cuidados pós-reanimação assinalados`, "", `- ${s.posRosc.length} item(ns): ${s.posRosc.join(", ") || "nenhum"}`, ""] : []),
     ...(equipa ? [equipa] : []),
     `## Perguntas de reflexão`, "", ...d.perguntas.map((q) => `- ${q}`), "",
-    `## Cronologia`, "", ...s.ev.map((e) => `- ${mm(e.t)} · ${e.tipo === "erro" ? "✘ " : e.tipo === "aviso" ? "⚠ " : e.tipo === "ok" ? "✔ " : ""}${e.texto}`), "",
+    `## Cronologia`, "", ...s.ev.map((e) => `- ${mm(e.t)} · ${e.tipo === "erro" ? "✗ " : e.tipo === "aviso" ? "(!) " : e.tipo === "ok" ? "✓ " : ""}${e.texto}`), "",
     `## Notas do formador`, "", "- ", "- ", "",
   ];
   return l.join("\n");

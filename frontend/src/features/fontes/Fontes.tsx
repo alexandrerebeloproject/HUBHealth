@@ -60,7 +60,7 @@ function Biblioteca() {
           </div>
         )}
         {msg && <p className="badge err" role="alert">{msg}</p>}
-        <p className="hint">A indexação lê os ficheiros no browser, só em leitura. Mantenha o separador aberto até acabar. PDFs digitalizados (só imagem, sem texto) não são indexados; para prints e fotos use «🔤 Texto» no chat (OCR local).</p>
+        <p className="hint">A indexação lê os ficheiros no browser, só em leitura. Mantenha o separador aberto até acabar. PDFs digitalizados (só imagem, sem texto) não são indexados; para prints e fotos use «Texto» (ícone T) no chat (OCR local).</p>
       </div>
 
       <div className="card">

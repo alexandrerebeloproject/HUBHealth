@@ -6,6 +6,7 @@ import { irPara, lerRota } from "./rota";
 import Pesquisa from "./Pesquisa";
 import Atualizacao from "./Atualizacao";
 import ComFerramentas from "./ComFerramentas";
+import { Icone } from "../lib/Icone";
 
 // Cada secção só é descarregada quando é aberta (a app abre mais depressa).
 const Memoria = lazy(() => import("../features/memoria/Memoria"));
@@ -64,14 +65,14 @@ export default function Shell() {
         <div className="main">
           {section !== "home" && (
             <header className="topbar">
-              <button className="brand-btn" onClick={() => go("home")} aria-label="Início" title="Início (Alt+0)">⬡ HUBHEALTH</button>
-              <button className="menu-btn" aria-expanded={menu} aria-controls="hexnav" onClick={() => setMenu(!menu)}>☰ <span>{atual?.label}</span></button>
+              <button className="brand-btn" onClick={() => go("home")} aria-label="Início" title="Início (Alt+0)"><Icone n="hex" /> HUBHEALTH</button>
+              <button className="menu-btn" aria-expanded={menu} aria-controls="hexnav" onClick={() => setMenu(!menu)}><Icone n="menu" /> <span>{atual?.label}</span></button>
               <nav id="hexnav" className={`hexnav ${menu ? "aberto" : ""}`} aria-label="Áreas">
                 {TODAS.map((t, i) => (
                   <button key={t.id} className={`hexchip ${section === t.id ? "active" : ""}`} onClick={() => go(t.id)} aria-current={section === t.id ? "page" : undefined} title={`${t.label} (Alt+${i + 1})`} aria-label={t.label}><span>{t.curto ?? t.label}</span></button>
                 ))}
               </nav>
-              <button className="pk-btn" onClick={() => setPk(true)} title="Pesquisa global (Ctrl+K)" aria-label="Pesquisa global">🔍 <span>Procurar</span> <kbd>Ctrl K</kbd></button>
+              <button className="pk-btn" onClick={() => setPk(true)} title="Pesquisa global (Ctrl+K)" aria-label="Pesquisa global"><Icone n="procurar" /> <span>Procurar</span> <kbd>Ctrl K</kbd></button>
             </header>
           )}
           {SUBTABS[section] && (

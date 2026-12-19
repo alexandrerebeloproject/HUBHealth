@@ -6,6 +6,7 @@ import { SourceItem } from "../../sources/types";
 import { guardarRefs, importar } from "../../evidencia/refs";
 import { apagarProjeto, Decisao, estrategia, estrategiaSimples, guardarProjeto, juntarRegistos, listarProjetos, novoProjeto, prisma, prismaMd, Projeto, Registo } from "../../evidencia/revisao";
 import { useArmazem } from "./usar";
+import { Icone } from "../../lib/Icone";
 
 const MOTIVOS = ["população diferente", "intervenção diferente", "comparador diferente", "resultado não relevante", "desenho não elegível", "sem texto integral", "duplicado não detetado", "outro"];
 
@@ -71,7 +72,7 @@ export default function Revisao() {
       {!fila.length && <p className="hint">Sem registos nesta fase.</p>}
       <ul className="ev-lista">{fila.map((r) => { const d = fase === 1 ? r.t1 : r.t2; return (
         <li key={r.id} className={`ev-reg d-${d || "nada"}`}>
-          <p><strong>{r.titulo}</strong>{r.ano ? ` (${r.ano})` : ""} <span className="hint">{r.fonte}</span> {r.url && <a className="ci-btn" href={r.url} target="_blank" rel="noreferrer">↗</a>}</p>
+          <p><strong>{r.titulo}</strong>{r.ano ? ` (${r.ano})` : ""} <span className="hint">{r.fonte}</span> {r.url && <a className="ci-btn" href={r.url} target="_blank" rel="noreferrer" aria-label="Abrir"><Icone n="externo" /></a>}</p>
           {fase === 1 && r.resumo && <details><summary className="hint">resumo</summary><p className="hint">{r.resumo}</p></details>}
           <div className="ev-barra">
             <button className={`btn ${d === "incluir" ? "primary" : ""}`} onClick={() => decidir(r, "incluir")}>Incluir</button>
@@ -88,7 +89,7 @@ export default function Revisao() {
         <div className="pr-l"><div className="pr-c pr-fim">Incluídos<br /><strong>{x.incluidos}</strong></div></div>
       </div>
       <div className="ev-barra">
-        <button className="btn" onClick={() => baixar(`revisao-${nomeFicheiro(p.titulo)}.md`, prismaMd(p), "text/markdown")}>⬇ Relatório (Markdown)</button>
+        <button className="btn" onClick={() => baixar(`revisao-${nomeFicheiro(p.titulo)}.md`, prismaMd(p), "text/markdown")}><Icone n="descarregar" /> Relatório (Markdown)</button>
         <button className="btn" disabled={!incluidos.length} onClick={() => { const r = guardarRefs(incluidos.map((i) => ({ titulo: i.titulo, ano: i.ano, doi: i.doi, pmid: i.pmid, url: i.url, resumo: i.resumo, colecoes: [p.titulo] }))); setMsg(`${r.adicionadas} incluídos enviados para as Referências (coleção «${p.titulo}»).`); }}>Incluídos → Referências</button>
       </div>
     </div>

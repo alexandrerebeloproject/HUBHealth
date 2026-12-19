@@ -7,6 +7,7 @@ import EcgEditavel from "./EcgEditavel";
 import CompararEcg from "./CompararEcg";
 import { CalcForm } from "./Calculadora";
 import { promptFicheiro, TIPOS_DIALISE, TIPOS_FICHEIRO, TipoFicheiro } from "./ficheiroCardio";
+import { Icone } from "../../lib/Icone";
 
 const emit = (name: string, detail: unknown) => window.dispatchEvent(new CustomEvent(name, { detail }));
 
@@ -17,7 +18,7 @@ function AnalisarFicheiro({ tipos, titulo }: { tipos: readonly TipoFicheiro[]; t
       <strong>{titulo}</strong>
       <p className="hint">Escolha o ficheiro (imagem ou PDF desidentificado), ou cole um print com <strong>Ctrl+V</strong> / arraste para a página. Aparece como anexo no chat abaixo; depois carregue em «Analisar». A leitura é assistida: tem de a confirmar.</p>
       <label>Tipo de ficheiro<select value={tipo} onChange={(e) => setTipo(e.target.value as TipoFicheiro)}>{tipos.map((t) => <option key={t}>{t}</option>)}</select></label>
-      <label className="btn" style={{ cursor: "pointer", display: "inline-block" }}>📎 Escolher ficheiro(s)
+      <label className="btn" style={{ cursor: "pointer", display: "inline-block" }}><Icone n="anexo" /> Escolher ficheiro(s)
         <input type="file" hidden multiple accept={ACCEPT} onChange={(e) => { emit("scc-attach", Array.from(e.target.files ?? [])); e.target.value = ""; }} />
       </label>
       <label>Pergunta específica (opcional)<input type="text" value={pergunta} placeholder="Ex.: Há critérios de TV? Qual a gravidade da estenose?" onChange={(e) => setPergunta(e.target.value)} /></label>

@@ -5,6 +5,7 @@ import { loadSettings } from "../../lib/store";
 import { CASOS_PRONTOS, CasoInt, pontuar, PROMPT_CASO, validarCaso } from "../../formacao/casos";
 import { registarAtividade } from "../../formacao/atividades";
 import { casosGuardados, guardarCaso } from "../../formacao/pacotes";
+import { Icone } from "../../lib/Icone";
 
 export default function CasosInterativos() {
   const [c, setC] = useState<CasoInt | null>(null); const [resp, setResp] = useState<number[]>([]);
@@ -31,7 +32,7 @@ export default function CasosInterativos() {
       <form className="ev-barra" onSubmit={(e) => { e.preventDefault(); gerar(); }}>
         <input className="search" style={{ flex: 1 }} aria-label="Tema do caso" placeholder="ex.: sépsis com origem urinária no idoso; FA rápida; hipoglicemia" value={tema} onChange={(e) => setTema(e.target.value)} />
         <select className="search" aria-label="Nível" value={nivel} onChange={(e) => setNivel(e.target.value)}><option>básico</option><option>intermédio</option><option>avançado</option></select>
-        <button className="btn primary" disabled={busy || !tema.trim()}>{busy ? "A gerar…" : "✨ Gerar"}</button>
+        <button className="btn primary" disabled={busy || !tema.trim()}>{busy ? "A gerar…" : <><Icone n="magia" /> Gerar</>}</button>
         {busy && <button type="button" className="btn" onClick={() => ac.current?.abort()}>Parar</button>}
       </form>
       {msg && <p className="msg err">{msg}</p>}
@@ -46,19 +47,19 @@ export default function CasosInterativos() {
       <p>{c.apresentacao}</p>
       {c.passos.slice(0, Math.min(k + 1, c.passos.length)).map((p, i) => (
         <div key={i} className="ci-passo">
-          {p.info && <p className="ci-info">📋 {p.info}</p>}
+          {p.info && <p className="ci-info"><Icone n="modelos" /> {p.info}</p>}
           <p><strong>{p.pergunta}</strong></p>
           <div className="ci-op">{p.opcoes.map((o, j) => {
             const r = resp[i]; const cls = r === undefined ? "" : j === p.correta ? "certa" : j === r ? "errada" : "";
             return <button key={j} className={`btn ci-btn-op ${cls}`} disabled={r !== undefined} onClick={() => escolher(j)}>{o}</button>;
           })}</div>
-          {resp[i] !== undefined && <p className={`ci-exp ${resp[i] === p.correta ? "ok" : "err"}`}>{resp[i] === p.correta ? "✔ Certo. " : "✘ Não é a melhor opção. "}{p.explicacao}</p>}
+          {resp[i] !== undefined && <p className={`ci-exp ${resp[i] === p.correta ? "ok" : "err"}`}>{resp[i] === p.correta ? <><Icone n="certo" /> Certo. </> : <><Icone n="errado" /> Não é a melhor opção. </>}{p.explicacao}</p>}
         </div>
       ))}
       {fim && <div className="ci-fim">
         <h4>Desfecho · {pontuar(resp, c)}%</h4><p>{c.conclusao}</p>
         {c.pontosChave.length > 0 && <><strong>Pontos-chave</strong><ul>{c.pontosChave.map((x) => <li key={x}>{x}</li>)}</ul></>}
-        <button className="btn" onClick={() => { guardarCaso(c); setMsg("Caso guardado ✓ (pode juntá-lo a um pacote)"); }}>💾 Guardar caso</button> {msg && <span className="hint" role="status">{msg}</span>}{" "}
+        <button className="btn" onClick={() => { guardarCaso(c); setMsg("Caso guardado ✓ (pode juntá-lo a um pacote)"); }}><Icone n="guardar" /> Guardar caso</button> {msg && <span className="hint" role="status">{msg}</span>}{" "}
         <button className="btn" onClick={() => comecar(c)}>Repetir</button> <button className="btn" onClick={() => setC(null)}>Outro caso</button>
       </div>}
     </div></div>

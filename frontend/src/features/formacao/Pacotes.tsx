@@ -4,6 +4,7 @@ import { proprias } from "../../quiz/registo";
 import { baralhos, listarCartoes } from "../../formacao/flashcards";
 import { apagarCaso, casosGuardados, criarPacote, importarPacote, lerPacote } from "../../formacao/pacotes";
 import { useArmazem } from "../evidencia/usar";
+import { Icone } from "../../lib/Icone";
 
 export default function Pacotes() {
   const cartoes = useArmazem(listarCartoes); const casos = useArmazem(casosGuardados); const bs = baralhos(cartoes); const nq = proprias().length;
@@ -21,7 +22,7 @@ export default function Pacotes() {
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Pacotes de formação</h3>
         <p className="hint">Junte baralhos de flashcards, as suas perguntas de quiz e casos interativos guardados num ficheiro para enviar a colegas ou formandos. Quem recebe importa aqui. Não inclua dados de doentes.</p>
-        <label className="btn">📥 Importar pacote (.json)<input type="file" accept=".json,application/json" hidden onChange={(e) => { if (e.target.files?.[0]) importarF(e.target.files[0]); e.target.value = ""; }} /></label>
+        <label className="btn"><Icone n="importar" /> Importar pacote (.json)<input type="file" accept=".json,application/json" hidden onChange={(e) => { if (e.target.files?.[0]) importarF(e.target.files[0]); e.target.value = ""; }} /></label>
         {msg && <p className="hint" role="status">{msg}</p>}
       </div>
       <div className="card">
@@ -32,7 +33,7 @@ export default function Pacotes() {
         <label className="hint"><input type="checkbox" checked={comQ} disabled={!nq} onChange={(e) => setComQ(e.target.checked)} /> Incluir as minhas {nq} perguntas de quiz</label>
         <p className="hint">Casos interativos guardados (use «Guardar caso» no fim de um caso)</p>
         <div className="calc-chips">{casos.length ? casos.map((c) => <span key={c.titulo} className={`calc-chip ${selC.includes(c.titulo) ? "active" : ""}`}><label><input type="checkbox" checked={selC.includes(c.titulo)} onChange={() => alt(selC, setSelC, c.titulo)} /> <span className="calc-nome">{c.titulo}</span></label><button className="calc-fav" aria-label={`Apagar caso ${c.titulo}`} onClick={() => apagarCaso(c.titulo)}>×</button></span>) : <span className="hint">Sem casos guardados.</span>}</div>
-        <button className="btn primary" disabled={!selB.length && !comQ && !selC.length} onClick={exportar}>⬇ Exportar pacote</button>
+        <button className="btn primary" disabled={!selB.length && !comQ && !selC.length} onClick={exportar}><Icone n="descarregar" /> Exportar pacote</button>
       </div>
     </div>
   );

@@ -28,7 +28,7 @@ test("simulação: modo equipa no relatório e monitor do instrutor noutra janel
   await expect(mon.locator(".mi-topo")).toContainText("AESP em diálise");
   await mon.getByRole("button", { name: /Mostrar respostas/ }).click();
   await expect(mon.locator(".mi-lado")).toContainText("Hipo/hipercaliemia");
-  await page.getByText("👥 Modo equipa").click();
+  await page.getByText("Modo equipa", { exact: true }).click();
   await page.getByLabel("Líder", { exact: true }).fill("AR");
   await page.getByLabel(/Read-back/).check();
   await page.getByRole("button", { name: "Iniciar compressões 30:2" }).click();

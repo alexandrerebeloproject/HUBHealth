@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { ActEvent, PROVIDER_LABEL } from "../../brain/activity";
+import { Icone, NomeIcone } from "../../lib/Icone";
 
-const ICON: Record<ActEvent["kind"], string> = { info: "•", ok: "✓", warn: "⚠", provider: "◆", switch: "⇄", wait: "⏳", error: "✕" };
+const ICON: Record<ActEvent["kind"], NomeIcone> = { info: "direita", ok: "certo", warn: "alerta", provider: "hex", switch: "regenerar", wait: "ampulheta", error: "errado" };
 const fmt = (ms: number) => (ms / 1000).toFixed(1).replace(".", ",") + " s";
 
 function Lines({ events, live, now }: { events: ActEvent[]; live: boolean; now: number }) {
@@ -9,7 +10,7 @@ function Lines({ events, live, now }: { events: ActEvent[]; live: boolean; now: 
     <ol className="act">
       {events.map((e, i) => (
         <li key={i} className={`act-${e.kind}`}>
-          <span className="act-t">+{fmt(e.t)}</span> <span className="act-i">{ICON[e.kind]}</span>
+          <span className="act-t">+{fmt(e.t)}</span> <span className="act-i"><Icone n={ICON[e.kind]} /></span>
           {e.provider && <span className={`act-p ${e.provider}`}>{PROVIDER_LABEL[e.provider]}</span>} {e.text}
           {live && i === events.length - 1 && <span className="act-dots"> … ({fmt(Math.max(0, now - e.t))})</span>}
         </li>

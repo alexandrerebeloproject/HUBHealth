@@ -48,7 +48,7 @@ test("chat: verificar afirmações, selo de atualidade, partilha por ligação",
   await semear(page, conv);
   await page.goto("./#/geral");
   await page.locator(".chat-item button", { hasText: "Hipercaliemia" }).click();
-  await expect(page.locator(".msg.assistant")).toContainText("⏳");
+  await expect(page.locator(".msg.assistant .selo-antigo svg")).toBeVisible();
   await page.getByRole("button", { name: /Verificar/ }).click();
   await expect(page.locator(".verif-f")).toHaveCount(3);
   await expect(page.locator(".verif-f.v-suportada")).toHaveCount(2);

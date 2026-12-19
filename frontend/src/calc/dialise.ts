@@ -98,7 +98,7 @@ export function acesso(v: Record<string, any>): Result {
   const a = vermelho.filter(([, x]) => x), b = amarelo.filter(([, x]) => x);
   return { score: a.length + b.length, nivel: a.length ? "Sinais de alerta — avaliar de imediato" : b.length ? "Atenção — vigiar e comunicar" : "Sem sinais de alerta", alerta: a.length ? "alto" : b.length ? "moderado" : "baixo",
     interpretacao: a.length ? "Comunicar ao nefrologista/equipa de acesso vascular; infeção de CVC com febre → hemoculturas e antibioterapia precoce; isquemia, hemorragia ou FAV sem frémito → urgência." : b.length ? "Registar, comunicar e reavaliar na próxima sessão; considerar fistulografia/ecografia." : "Manter vigilância sistemática (inspeção, palpação, auscultação) em cada sessão.",
-    detalhe: [...a.map(([k]) => `⚠ ${k}`), ...b.map(([k]) => `• ${k}`)] };
+    detalhe: [...a.map(([k]) => `(!) ${k}`), ...b.map(([k]) => `• ${k}`)] };
 }
 
 /* ---------- Peritonite em DP (ISPD) ---------- */

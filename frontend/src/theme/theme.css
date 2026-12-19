@@ -515,3 +515,11 @@ mark[class^="c-"] { background: var(--hl); color: inherit; border-radius: 3px; }
 .treino-barra label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .treino .eq-painel[open] { max-height: 40vh; overflow: auto; }
 @media (min-width: 1000px) and (min-height: 950px) { .treino .btn { padding: 10px 15px; font-size: .95rem; } .treino .tabs { gap: 8px; } .treino-acoes { gap: 12px; } }
+/* Ícones SVG */
+.ico { width: 1.05em; height: 1.05em; vertical-align: -0.17em; flex-shrink: 0; display: inline-block; }
+.ico-prot { color: #ffc94d; }
+.ico-ok { color: #39d98a; } .ico-aviso { color: #ffb020; }
+.sim-ic .ico { width: 1.6rem; height: 1.6rem; }
+.selo-antigo .ico { color: #ffd180; }
+.treino-registo-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.treino-registo-topo .ci-btn { color: #d6e6ff; }

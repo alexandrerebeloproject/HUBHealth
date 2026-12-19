@@ -3,7 +3,7 @@ import { expect, test } from "./ajuda";
 test("calculadora: favorito e histórico", async ({ page }) => {
   await page.goto("./#/geral/2");
   await page.getByRole("button", { name: "Marcar qSOFA como favorita" }).click();
-  await expect(page.locator(".calc-lista")).toContainText("★ Favoritas");
+  await expect(page.locator(".calc-lista")).toContainText("Favoritas");
   await page.locator(".calc-chip .calc-nome", { hasText: /^qSOFA$/ }).first().click();
   await page.getByLabel(/Frequência respiratória/).fill("24");
   await page.getByLabel(/TA sistólica/).fill("95");
@@ -11,11 +11,15 @@ test("calculadora: favorito e histórico", async ({ page }) => {
   await expect(page.locator(".calc-hist")).toContainText("qSOFA: 2");
 });
 
-test("simulação pediátrica até ao relatório de debriefing", async ({ page }) => {
+test("simulação: sem cenários pediátricos, regenerar e relatório de debriefing", async ({ page }) => {
   await page.goto("./#/simulacao");
-  await page.getByRole("button", { name: /Bradicardia pediátrica/ }).click();
-  await expect(page.getByText(/2 anos · 12 kg/)).toBeVisible();
-  await page.getByRole("button", { name: /Oxigenar e ventilar/ }).click();
+  await expect(page.locator(".sim-card", { hasText: /pediátric/i })).toHaveCount(0);
+  await page.getByRole("button", { name: /Bradicardia instável/ }).click();
+  await page.getByRole("button", { name: "Atropina 500 µg" }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Regenerar cenário/ }).click();
+  await expect(page.locator(".treino-log")).not.toContainText("Sem resposta à atropina");
+  await page.getByRole("button", { name: /Pacing transcutâneo/ }).click();
   await expect(page.getByRole("heading", { name: /debriefing/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /Relatório de debriefing \(PDF\)/ })).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Relatório \(Markdown\)/ }).click()]);

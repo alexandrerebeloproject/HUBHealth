@@ -17,6 +17,7 @@ import { Conversation, loadSettings, saveConversation } from "../../lib/store";
 import ActivityLog from "../chat/ActivityLog";
 import CaseView from "../chat/CaseView";
 import { loadRascunho, saveRascunho } from "./rascunho";
+import { Icone } from "../../lib/Icone";
 
 const KINDS = ["ECG", "Radiografia", "TC", "Ecocardiograma", "Relatório / outro"];
 const VISION_PROMPT = (k: string) => `Descreve de forma objetiva e sistemática o que vês neste exame (${k}), em português europeu. Não faças diagnóstico definitivo nem inventes valores: indica apenas achados visíveis, as tuas incertezas e o que não consegues avaliar. Se vires dados identificáveis do doente (nome, nº de utente, data de nascimento), diz que existem mas NÃO os repitas. Esta leitura será revista e corrigida por um profissional antes de ser usada.`;
@@ -133,7 +134,7 @@ export default function NovoCaso() {
             <div style={{ flex: 1, minWidth: 260, display: "grid", gap: 6 }}>
               <strong>{a.name}</strong>
               <select className="search" value={kinds[i]} onChange={(e) => setKinds(kinds.map((k, j) => (j === i ? e.target.value : k)))}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="btn" disabled={busy} onClick={() => lerComIA(i)}>Ler com IA</button>{a.mime.startsWith("image/") && <button className="btn" disabled={busy} title="Extrai só o texto impresso (relatórios, análises), aqui no computador; nada é enviado" onClick={() => lerOcr(i)}>🔤 Extrair texto (local)</button>}<button className="src" onClick={() => remover(i)}>remover</button></div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="btn" disabled={busy} onClick={() => lerComIA(i)}>Ler com IA</button>{a.mime.startsWith("image/") && <button className="btn" disabled={busy} title="Extrai só o texto impresso (relatórios, análises), aqui no computador; nada é enviado" onClick={() => lerOcr(i)}><Icone n="texto" /> Extrair texto (local)</button>}<button className="src" onClick={() => remover(i)}>remover</button></div>
               <textarea className="search" rows={4} placeholder="Leitura (gerada pela IA ou escrita por si). Corrija o que for necessário." value={f.leituras[i]?.texto ?? ""} onChange={(e) => setLeitura(i, { texto: e.target.value, confirmada: false })} />
               <label className="hint"><input type="checkbox" disabled={!f.leituras[i]?.texto.trim()} checked={!!f.leituras[i]?.confirmada} onChange={(e) => setLeitura(i, { confirmada: e.target.checked })} /> Revi e corrigi esta leitura — integrar na análise</label>
             </div>

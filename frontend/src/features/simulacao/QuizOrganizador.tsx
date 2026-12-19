@@ -3,6 +3,7 @@ import { BANCO, CATS, Cat, Questao } from "../../quiz/banco";
 import { escolher, ligacao, vista, htmlAutonomo, Config, lerCodigos } from "../../quiz/gerar";
 import { apagarPropria, apagarResultados, estatisticas, grupos, guardarPropria, proprias, registarCodigos, resultados } from "../../quiz/registo";
 import { baixar } from "../../lib/baixar";
+import { Icone } from "../../lib/Icone";
 
 const useQuizLS = () => { const [, f] = useState(0); useEffect(() => { const h = () => f((x) => x + 1); window.addEventListener("scc-quiz", h); return () => window.removeEventListener("scc-quiz", h); }, []); };
 const SUB = ["Criar e enviar", "Perguntas próprias", "Resultados recebidos"];
@@ -41,7 +42,7 @@ function Proprias() {
       </div>
       <h3>{l.length} pergunta(s)</h3>
       <ol>{l.map((q: Questao) => <li key={q.id} style={{ marginBottom: 8 }}><b>{q.q}</b><br /><span className="hint">Certa: {q.ok} · Erradas: {q.erradas.join(" | ")}</span><br />
-        <button className="ci-btn" onClick={() => { setEd(q.id); setF({ q: q.q, ok: q.ok, a: q.erradas[0], b: q.erradas[1], c: q.erradas[2], e: q.e === "—" ? "" : q.e }); }}>✎ Editar</button>{" "}
+        <button className="ci-btn" onClick={() => { setEd(q.id); setF({ q: q.q, ok: q.ok, a: q.erradas[0], b: q.erradas[1], c: q.erradas[2], e: q.e === "—" ? "" : q.e }); }}><Icone n="editar" /> Editar</button>{" "}
         <button className="ci-btn" onClick={() => { if (window.confirm("Apagar esta pergunta?")) apagarPropria(q.id); }}>× Apagar</button></li>)}</ol>
     </div>
   );
@@ -69,7 +70,7 @@ function Resultados() {
         <table className="tab-res"><thead><tr><th>Questão</th><th>Acerto</th></tr></thead><tbody>
           {est.questoes.map((q) => <tr key={q.id}><td>{texto(q.id)}</td><td style={{ whiteSpace: "nowrap" }}><span className="barra"><i style={{ width: `${q.pct}%`, background: q.pct < 50 ? "var(--red)" : q.pct < 75 ? "var(--amber)" : "#3ecf8e" }} /></span> {q.pct}% ({q.ok}/{q.n})</td></tr>)}
         </tbody></table>
-        <p><button className="ci-btn" onClick={() => baixar(`resultados-${cur.t.replace(/[^\w]+/g, "-")}.csv`, "\uFEFFNome;Certas;Total;Percentagem\n" + cur.regs.map((r) => { const c = r.k.split("").filter((x) => x === "1").length; return `${r.n};${c};${r.k.length};${Math.round((c / r.k.length) * 100)}`; }).join("\n"), "text/csv")}>⬇ Exportar CSV (Excel)</button>{" "}
+        <p><button className="ci-btn" onClick={() => baixar(`resultados-${cur.t.replace(/[^\w]+/g, "-")}.csv`, "\uFEFFNome;Certas;Total;Percentagem\n" + cur.regs.map((r) => { const c = r.k.split("").filter((x) => x === "1").length; return `${r.n};${c};${r.k.length};${Math.round((c / r.k.length) * 100)}`; }).join("\n"), "text/csv")}><Icone n="descarregar" /> Exportar CSV (Excel)</button>{" "}
           <button className="ci-btn" onClick={() => { if (window.confirm(`Apagar os resultados de «${cur.t}»?`)) { apagarResultados(cur.t, cur.s); setG(0); } }}>× Apagar resultados deste quiz</button></p>
       </>}
     </div>
@@ -109,13 +110,13 @@ function Criar() {
         <label>WhatsApp para receber resultados (opcional, com indicativo, ex.: 351912345678)<input value={wa} onChange={(e) => setWa(e.target.value)} inputMode="numeric" /></label>
       </div>
       {cats.length === 0 && <p className="hint">Escolha pelo menos uma categoria.</p>}
-      <p><button className="btn" onClick={() => setSeed(Math.floor(Math.random() * 1e6))}>🎲 Gerar outro conjunto aleatório</button> <span className="hint">{cfg.ids.length} questões neste conjunto</span></p>
+      <p><button className="btn" onClick={() => setSeed(Math.floor(Math.random() * 1e6))}><Icone n="dado" /> Gerar outro conjunto aleatório</button> <span className="hint">{cfg.ids.length} questões neste conjunto</span></p>
       <h3>Enviar</h3>
       <p>
         <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">Partilhar por WhatsApp</a>{" "}
         <a className="btn" href={`mailto:?subject=${encodeURIComponent(titulo)}&body=${encodeURIComponent(texto)}`}>Partilhar por email</a>{" "}
-        <button className="btn" onClick={() => copiar(link, "l")}>{copiado === "l" ? "Copiado ✔" : "Copiar ligação"}</button>{" "}
-        <button className="btn" onClick={() => copiar(texto, "t")}>{copiado === "t" ? "Copiado ✔" : "Copiar mensagem"}</button>{" "}
+        <button className="btn" onClick={() => copiar(link, "l")}>{copiado === "l" ? "Copiado ✓" : "Copiar ligação"}</button>{" "}
+        <button className="btn" onClick={() => copiar(texto, "t")}>{copiado === "t" ? "Copiado ✓" : "Copiar mensagem"}</button>{" "}
         <button className="btn" onClick={() => baixar("quiz.html", htmlAutonomo(cfg), "text/html")}>Descarregar ficheiro HTML (anexo, funciona offline)</button>{" "}
         <button className="btn" onClick={() => window.open(link, "_blank")}>Pré-visualizar como participante</button>
       </p>

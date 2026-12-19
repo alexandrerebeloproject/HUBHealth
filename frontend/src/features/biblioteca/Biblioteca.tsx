@@ -7,6 +7,7 @@ import { loadSettings } from "../../api/client";
 import { searchAll } from "../../sources";
 import type { SourceItem } from "../../sources/types";
 import Visualizador from "./Visualizador";
+import { Icone } from "../../lib/Icone";
 
 const TABS = ["Vídeos", "Modelos 3D", "Sugestões"];
 const MAXMB = 400;
@@ -63,7 +64,7 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
         {msg && <p className="hint" role="status">{msg}</p>}
         <p className="hint">Confirme sempre a licença antes de usar um conteúdo e guarde a atribuição no item. A app guarda só o link (ou o ficheiro que escolheu), não copia conteúdo de terceiros.</p>
         {res.length > 0 && <ul>{res.map((r) => { const c = classificarLink(r.url); return (
-          <li key={r.url}>{r.title.slice(0, 110)} {c && <button className="btn" style={{ padding: "2px 10px" }} onClick={() => { adicionar({ tipo: "video", origem: c.origem, ref: c.ref, titulo: r.title.slice(0, 120), autor: r.venue ?? undefined, url: r.url }); setMsg("Guardado na biblioteca."); }}>Guardar</button>} <a href={r.url} target="_blank" rel="noreferrer">↗</a></li>); })}</ul>}
+          <li key={r.url}>{r.title.slice(0, 110)} {c && <button className="btn" style={{ padding: "2px 10px" }} onClick={() => { adicionar({ tipo: "video", origem: c.origem, ref: c.ref, titulo: r.title.slice(0, 120), autor: r.venue ?? undefined, url: r.url }); setMsg("Guardado na biblioteca."); }}>Guardar</button>} <a href={r.url} target="_blank" rel="noreferrer" aria-label="Abrir"><Icone n="externo" /></a></li>); })}</ul>}
       </div>
       <div className="card">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -76,14 +77,14 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
           {lista.map((x) => (
             <div key={x.id} className="mi">
               <button className="sim-card glass m-brady" style={{ minHeight: 120, width: "100%" }} onClick={() => onAbrir(x.id)}>
-                <span className="sim-tag">{x.origem === "youtube" ? "YOUTUBE" : x.origem === "vimeo" ? "VIMEO" : x.origem === "sketchfab" ? "SKETCHFAB" : x.origem === "glb" ? "3D LOCAL" : x.origem === "ficheiro" ? "LOCAL" : "LINK"}{x.visto ? " · ✔" : ""}</span>
+                <span className="sim-tag">{x.origem === "youtube" ? "YOUTUBE" : x.origem === "vimeo" ? "VIMEO" : x.origem === "sketchfab" ? "SKETCHFAB" : x.origem === "glb" ? "3D LOCAL" : x.origem === "ficheiro" ? "LOCAL" : "LINK"}{x.visto ? <> · <Icone n="certo" /></> : ""}</span>
                 <b>{nomeVisivel(x.titulo)}</b>
                 <small>{x.etiquetas.join(" · ") || "sem etiquetas"}</small>
                 <i>ABRIR ▸</i>
               </button>
               {edit === x.id
                 ? <span className="mi-edit"><input autoFocus aria-label="Novo nome" defaultValue={nomeVisivel(x.titulo)} onKeyDown={(e) => { if (e.key === "Enter") { atualizar(x.id, { titulo: (e.target as HTMLInputElement).value.trim() || x.titulo }); setEdit(""); } if (e.key === "Escape") setEdit(""); }} onBlur={(e) => { atualizar(x.id, { titulo: e.target.value.trim() || x.titulo }); setEdit(""); }} /></span>
-                : <button className="btn mi-ren" onClick={() => setEdit(x.id)}>✎ Mudar nome</button>}
+                : <button className="btn mi-ren" onClick={() => setEdit(x.id)}><Icone n="editar" /> Mudar nome</button>}
             </div>
           ))}
         </div>
@@ -103,9 +104,9 @@ function Sugestoes() {
             {TEMAS.filter((t) => t.grupo === g).map((t) => (
               <li key={t.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <span style={{ flex: 1, minWidth: 240 }}>{t.titulo}</span>
-                <a className="badge" href={linkSketchfab(t.q3d)} target="_blank" rel="noreferrer">3D · Sketchfab ↗</a>
-                <a className="badge" href={linkNih3d(t.q3d)} target="_blank" rel="noreferrer">3D · NIH 3D ↗</a>
-                <a className="badge" href={linkYoutube(t.qvideo)} target="_blank" rel="noreferrer">Vídeos · YouTube ↗</a>
+                <a className="badge" href={linkSketchfab(t.q3d)} target="_blank" rel="noreferrer">3D · Sketchfab <Icone n="externo" /></a>
+                <a className="badge" href={linkNih3d(t.q3d)} target="_blank" rel="noreferrer">3D · NIH 3D <Icone n="externo" /></a>
+                <a className="badge" href={linkYoutube(t.qvideo)} target="_blank" rel="noreferrer">Vídeos · YouTube <Icone n="externo" /></a>
               </li>))}
           </ul>
         </div>

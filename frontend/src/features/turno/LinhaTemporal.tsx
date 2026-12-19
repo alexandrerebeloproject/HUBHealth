@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { addCalculo } from "../caso/rascunho";
 import { alertas, ANALITOS, Def, lerTexto, Ponto, resumoLT, serie } from "../../analise/linhaTemporal";
+import { Icone } from "../../lib/Icone";
 
 const K = "scc.linhatemporal.v1";
 const EXEMPLO = "01/03 08:00 Cr 1.0 K 4.8 Hb 11.2 Na 128\n02/03 08:00 Cr 1.5 K 5.6 Hb 10.9 Na 131\n02/03 20:00 K 6.2 trop 12\n02/03 22:00 trop 38\n03/03 08:00 Cr 2.2 K 5.4 Hb 8.8 Na 141 lactato 2.6";
@@ -62,7 +63,7 @@ export default function LinhaTemporal() {
       </div>
       {al.length > 0 && <div className="card lt-al" aria-live="polite">
         <h4 style={{ marginTop: 0 }}>Alertas ({al.length})</h4>
-        {al.map((a, i) => <div key={i} className={`farm-alerta ${a.nivel}`}><span className={`badge ${a.nivel === "alto" ? "err" : "warn"}`}>{a.nivel === "alto" ? "⚠ alto" : "moderado"}</span> <span className="hint">{fmt(a.t)}</span> {a.texto}</div>)}
+        {al.map((a, i) => <div key={i} className={`farm-alerta ${a.nivel}`}><span className={`badge ${a.nivel === "alto" ? "err" : "warn"}`}>{a.nivel === "alto" ? <><Icone n="alerta" /> alto</> : "moderado"}</span> <span className="hint">{fmt(a.t)}</span> {a.texto}</div>)}
         <p className="hint">Regras fixas (KDIGO 2012, limiares habituais). Não substituem o juízo clínico nem os protocolos locais.</p>
       </div>}
       {presentes.length > 0 && <div className="card">

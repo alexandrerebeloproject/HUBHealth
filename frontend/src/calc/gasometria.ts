@@ -11,7 +11,7 @@ export function gasometria(v: Record<string, any>): Result {
   const d: string[] = []; const passos: string[] = [];
   // Coerência (Henderson-Hasselbalch)
   const phCalc = 6.1 + Math.log10(hco3 / (0.03 * pco2));
-  if (Math.abs(phCalc - ph) > 0.05) d.push(`⚠ Valores pouco coerentes (pH calculado ${phCalc.toFixed(2)}): confirme a amostra.`);
+  if (Math.abs(phCalc - ph) > 0.05) d.push(`Atenção: valores pouco coerentes (pH calculado ${phCalc.toFixed(2)}): confirme a amostra.`);
   const estado = ph < 7.35 ? "acidemia" : ph > 7.45 ? "alcalemia" : "pH normal";
   passos.push(`1) ${estado === "pH normal" ? "pH normal (7,35–7,45)" : estado[0].toUpperCase() + estado.slice(1)} (pH ${ph.toFixed(2)}).`);
   let primario = ""; let alerta: Result["alerta"] = "baixo";

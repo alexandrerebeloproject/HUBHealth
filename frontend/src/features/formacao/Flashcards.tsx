@@ -7,6 +7,7 @@ import { listarSessoes } from "../../sim/sessoes";
 import { adicionarCartoes, apagarBaralho, baralhos, cartoesDeJson, dasNotas, devidos, doQuiz, dosErros, listarCartoes, PROMPT_CARTOES, responder } from "../../formacao/flashcards";
 import { registarAtividade } from "../../formacao/atividades";
 import { useArmazem } from "../evidencia/usar";
+import { Icone } from "../../lib/Icone";
 
 export default function Flashcards() {
   const todos = useArmazem(listarCartoes); const [bar, setBar] = useState(""); const [virado, setVirado] = useState(false);
@@ -32,7 +33,7 @@ export default function Flashcards() {
         <p className="hint">Revê cada cartão no dia certo (algoritmo SM-2): o que sabe bem aparece cada vez menos, o que falha volta depressa. {todos.length} cartões · <strong>{devidos(todos).length} para hoje</strong>.</p>
         <div className="ev-barra">
           <select className="search" aria-label="Baralho" value={bar} onChange={(e) => setBar(e.target.value)}><option value="">Todos os baralhos</option>{bs.map((b) => <option key={b}>{b}</option>)}</select>
-          <button className="btn primary" disabled={!fila.length} onClick={() => { setEstudo(true); setFeitos(0); setVirado(false); ini.current = Date.now(); }}>▶ Estudar ({fila.length})</button>
+          <button className="btn primary" disabled={!fila.length} onClick={() => { setEstudo(true); setFeitos(0); setVirado(false); ini.current = Date.now(); }}><Icone n="reproduzir" /> Estudar ({fila.length})</button>
           {bar && <button className="ci-btn" onClick={() => window.confirm(`Apagar o baralho «${bar}»?`) && (apagarBaralho(bar), setBar(""))}>apagar baralho</button>}
           {msg && <span className="hint" role="status">{msg}</span>}
         </div>
@@ -51,7 +52,7 @@ export default function Flashcards() {
           <button className="ci-btn" onClick={terminar}>terminar</button>
         </div>
       )}
-      {estudo && !atual && <div className="card"><p>✅ Revisão concluída ({feitos} cartões).</p></div>}
+      {estudo && !atual && <div className="card"><p><Icone n="certoCirculo" /> Revisão concluída ({feitos} cartões).</p></div>}
       <div className="card">
         <h4 style={{ marginTop: 0 }}>Criar cartões</h4>
         <div className="ev-barra">
@@ -67,7 +68,7 @@ export default function Flashcards() {
         </form>
         <details><summary className="hint">Gerar com IA a partir de um texto (ex.: uma resposta do chat ou um resumo de guideline)</summary>
           <textarea className="search" rows={4} style={{ width: "100%", boxSizing: "border-box" }} aria-label="Texto para gerar cartões" value={txt} onChange={(e) => setTxt(e.target.value)} />
-          <button className="btn" disabled={busy || txt.trim().length < 80} onClick={ia}>{busy ? "A gerar…" : "✨ Gerar cartões"}</button> <span className="hint">O texto é enviado ao modelo escolhido nas Definições. Reveja sempre os cartões gerados.</span>
+          <button className="btn" disabled={busy || txt.trim().length < 80} onClick={ia}>{busy ? "A gerar…" : <><Icone n="magia" /> Gerar cartões</>}</button> <span className="hint">O texto é enviado ao modelo escolhido nas Definições. Reveja sempre os cartões gerados.</span>
         </details>
       </div>
     </div>

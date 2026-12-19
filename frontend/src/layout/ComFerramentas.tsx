@@ -1,4 +1,5 @@
 import { ReactNode, useState } from "react";
+import { Icone } from "../lib/Icone";
 
 const K = "scc.ferramentas.aberto";
 /** Ferramentas (calculadoras, ECG, análise de ficheiros) num painel lateral recolhível, ao lado do chat.
@@ -10,7 +11,7 @@ export default function ComFerramentas({ ferramentas, chat }: { ferramentas: Rea
     <div className={`cf ${aberto ? "aberto" : "fechado"}`}>
       <aside className="cf-painel" aria-label="Ferramentas" hidden={!aberto}>{ferramentas}</aside>
       <div className="cf-chat">
-        <button className="cf-toggle" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{aberto ? "◀ Esconder ferramentas" : "🧰 Ferramentas e calculadoras ▶"}</button>
+        <button className="cf-toggle" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{aberto ? <><Icone n="esquerda" /> Esconder ferramentas</> : <><Icone n="ferramentas" /> Ferramentas e calculadoras <Icone n="direita" /></>}</button>
         {chat}
       </div>
     </div>

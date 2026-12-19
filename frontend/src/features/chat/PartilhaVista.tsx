@@ -3,6 +3,7 @@ import Markdown from "../../lib/Markdown";
 import { saveConversation } from "../../lib/store";
 import { descodificarPartilha } from "../../lib/partilha";
 import { fazerRota, rotaDoPerfil } from "../../layout/rota";
+import { Icone } from "../../lib/Icone";
 
 /** Vista só de leitura de uma conversa recebida por ligação. */
 export default function PartilhaVista({ cod }: { cod: string }) {
@@ -15,7 +16,7 @@ export default function PartilhaVista({ cod }: { cod: string }) {
   return (
     <div className="partilha">
       <div className="card">
-        <p className="hint">⬡ HUBHEALTH · Conversa partilhada (só leitura). O conteúdo veio dentro da ligação; não foi guardado em nenhum servidor. Apoio ao raciocínio clínico; não substitui julgamento profissional.</p>
+        <p className="hint"><Icone n="hex" /> HUBHEALTH · Conversa partilhada (só leitura). O conteúdo veio dentro da ligação; não foi guardado em nenhum servidor. Apoio ao raciocínio clínico; não substitui julgamento profissional.</p>
         <h2 style={{ margin: "4px 0" }}>{p.titulo}</h2>
         <button className="btn primary" disabled={ok} onClick={importar}>Importar para as minhas conversas</button> <a className="btn" href="#/">Abrir o HUBHealth</a>
       </div>

@@ -23,7 +23,8 @@ test("resposta formatada, ações e lista de conversas", async ({ page }) => {
   await page.getByLabel("Novo nome").fill("Dor crónica");
   await page.keyboard.press("Enter");
   await page.locator(".chat-item").getByRole("button", { name: "Fixar no topo" }).click();
-  await expect(page.locator(".chat-item").first()).toContainText("📌 Dor crónica");
+  await expect(page.locator(".chat-item").first()).toContainText("Dor crónica");
+  await expect(page.locator(".chat-item").first().locator("button svg").first()).toBeVisible();
 });
 
 test("chat vazio mostra sugestões que preenchem a caixa", async ({ page }) => {
