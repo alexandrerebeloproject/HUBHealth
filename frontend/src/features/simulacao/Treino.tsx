@@ -10,6 +10,7 @@ import { fracaoTotal } from "../../sim/engine";
 import Monitor from "./Monitor";
 import { abrirCanal, MsgCanal } from "../../sim/canal";
 import { CHECKLIST, Equipa, equipaMd, equipaVazia, PAPEIS, pontuacaoEquipa, temEquipa } from "../../sim/equipa";
+import { Icone, NomeIcone } from "../../lib/Icone";
 
 const mmss = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
 const POS: Record<string, string> = { via_aerea: "Via aérea avançada (intubação se houver competências)", o2_94_98: "Titular O₂ (SpO₂ 94–98%) e normocapnia", pam: "PA sistólica >100 ou PAM >60–65 mmHg", ecg12: "ECG de 12 derivações", icp: "Angiografia coronária imediata se STEMI/suspeita de oclusão", febre: "Prevenir febre (temperatura ≤37,5 °C) se comatoso", uci: "Transferir para UCI (prognóstico multimodal ≥72 h)" };
@@ -49,15 +50,15 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
       <div className="sim-head glass">
         <h3>Escolha um cenário</h3>
         <p className="hint">Cenários fictícios. O motor decide a fisiologia; nada é gerado por IA. Algoritmo: ERC (ver nota na aba «Algoritmos»).</p>
-        <button className="btn" onClick={() => window.open("#/monitor", "scc-monitor", "popup,width=1200,height=760")} title="Abre uma janela com o monitor para arrastar para o projetor/2.º ecrã">🖥 Abrir monitor do instrutor (2.º ecrã)</button>
+        <button className="btn" onClick={() => window.open("#/monitor", "scc-monitor", "popup,width=1200,height=760")} title="Abre uma janela com o monitor para arrastar para o projetor/2.º ecrã"><Icone n="monitor" /> Abrir monitor do instrutor (2.º ecrã)</button>
       </div>
       <div className="sim-grid">
-        {[...SCENARIOS, null].map((c: Scenario | null) => {
+        {[...SCENARIOS.filter((x) => !x.ped), null].map((c: Scenario | null) => {
           const tag = !c ? "ALEATÓRIO" : (c.ped ? "PEDIÁTRICO · " : "") + (c.modo === "sav" ? "SAV" : c.modo === "sbv" ? "SBV + DAE" : c.modo === "brady" ? "BRADICARDIA" : "TAQUICARDIA");
-          const ic = !c ? "🎲" : c.ped ? "🧸" : c.modo === "sbv" ? "🫀" : c.modo === "sav" ? "⚡" : "📈";
+          const ic = !c ? "dado" : c.modo === "sbv" ? "coracao" : c.modo === "sav" ? "raio" : "grafico";
           return (
             <button key={c?.id ?? "rand"} className={`sim-card glass m-${c?.modo ?? "rand"}`} onClick={() => iniciar(c ?? cenarioAleatorio(Date.now() % 100000))}>
-              <span className="sim-ic" aria-hidden>{ic}</span>
+              <span className="sim-ic"><Icone n={ic as NomeIcone} /></span>
               <span className="sim-tag">{tag}</span>
               <b>{c ? c.titulo.replace(/^(SAV|SBV \+ DAE|SAV pediátrico|SBV pediátrico) — /, "").replace(/^./, (m) => m.toUpperCase()) : "Cenário aleatório"}</b>
               <small>{c ? c.resumo : "Causa oculta por descobrir: ritmo e causa sorteados."}</small>
@@ -70,6 +71,12 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
   );
 
   const go = (a: Action) => setS((x) => (x ? act(x, a) : x));
+  // Recomeça o cenário do zero; no aleatório sorteia outro ritmo e outra causa.
+  const regenerar = () => {
+    if (!s.fim && s.ev.length > 1 && !window.confirm("Regenerar o cenário? A sessão atual é descartada (não entra no desempenho).")) return;
+    const base = s.sc.id === "aleatorio" ? cenarioAleatorio(Math.floor(Math.random() * 1e6)) : SCENARIOS.find((x) => x.id === s.sc.id) ?? s.sc;
+    iniciar(base);
+  };
   const B = ({ a, children, off }: { a: Action; children: string; off?: boolean }) => <button className="btn" disabled={!!s.fim || off} onClick={() => go(a)}>{children}</button>;
   const par = emParagem(s); const modo = s.sc.modo; const ligado = s.monitor || s.pads; const v = vitais(s);
   const ciclo = s.cpr && s.cicloInicio !== null ? Math.max(0, 120 - (s.t - s.cicloInicio)) : null;
@@ -80,16 +87,16 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
   return (
     <div className="treino" ref={caixa}>
       <div className="card treino-barra">
-        <strong>{s.sc.titulo}</strong><span className="badge">⏱ {mmss(s.t)}</span>{P && PD && <span className="badge" title="Doses calculadas por peso (ERC PLS)">🧸 {P.idade} · {P.peso} kg · choque {PD.energia} J · adrenalina {PD.adrenalina} µg</span>}
+        <strong>{s.sc.titulo}</strong><span className="badge"><Icone n="relogio" /> {mmss(s.t)}</span>{P && PD && <span className="badge" title="Doses calculadas por peso (ERC PLS)">Pediátrico · {P.idade} · {P.peso} kg · choque {PD.energia} J · adrenalina {PD.adrenalina} µg</span>}
         {ciclo !== null && <span className={`badge ${devePesquisarRitmo(s) ? "err" : "ok"}`} role="status">{devePesquisarRitmo(s) ? "Ciclo de 2 min completo: ANALISAR RITMO" : `Próxima análise em ${mmss(ciclo)}`}</span>}
         {par && <span className="badge warn">Compressões {s.cpr ? "ativas" : "PARADAS"}</span>}
         <label className="hint">Velocidade <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "4px 6px" }} value={vel} onChange={(e) => setVel(Number(e.target.value))}><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select></label>
         <button className="btn" onClick={() => setPausa(!pausa)} disabled={!!s.fim}>{pausa ? "Retomar relógio" : "Pausar relógio"}</button>
-        <button className="btn" onClick={() => window.open("#/monitor", "scc-monitor", "popup,width=1200,height=760")}>🖥 Monitor do instrutor</button>
+        <button className="btn" onClick={() => window.open("#/monitor", "scc-monitor", "popup,width=1200,height=760")}><Icone n="monitor" /> Monitor do instrutor</button>
         <button className="btn" onClick={() => setS(null)}>Sair</button>
       </div>
       <details className="card eq-painel">
-        <summary><strong>👥 Modo equipa</strong> <span className="hint">papéis e comunicação em circuito fechado{temEquipa(eq) ? ` · ${pontuacaoEquipa(eq)}/${CHECKLIST.length}` : ""}</span></summary>
+        <summary><strong><Icone n="equipa" /> Modo equipa</strong> <span className="hint">papéis e comunicação em circuito fechado{temEquipa(eq) ? ` · ${pontuacaoEquipa(eq)}/${CHECKLIST.length}` : ""}</span></summary>
         <p className="hint">Atribua os papéis (iniciais ou nomes de formandos, nunca de doentes). O formador assinala os comportamentos observados; entram no relatório de debriefing.</p>
         <div className="eq-papeis">{PAPEIS.map((p) => <label key={p.id}>{p.nome}<input value={eq.papeis[p.id] ?? ""} onChange={(e) => setEq({ ...eq, papeis: { ...eq.papeis, [p.id]: e.target.value } })} /></label>)}</div>
         <div className="eq-check">{CHECKLIST.map((c) => <label key={c.id}><input type="checkbox" checked={!!eq.check[c.id]} onChange={(e) => setEq({ ...eq, check: { ...eq.check, [c.id]: e.target.checked } })} /> {c.txt}</label>)}</div>
@@ -98,7 +105,7 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
       <div className="treino-corpo">
       <div className="treino-esq">
       <Monitor rhythm={s.rhythm} cpr={s.cpr} ligado={ligado} v={v} />
-      <div className="card treino-registo"><strong>Registo</strong>
+      <div className="card treino-registo"><div className="treino-registo-topo"><strong>Registo</strong><button className="ci-btn" onClick={regenerar} title={s.sc.id === "aleatorio" ? "Sorteia um novo cenário aleatório (ritmo e causa)" : "Recomeça este cenário do início"}><Icone n="regenerar" /> Regenerar cenário</button></div>
         <div ref={logRef} className="treino-log" aria-live="polite">
           {s.ev.map((e, i) => <div key={i} style={{ color: e.tipo === "erro" ? "#ff8a80" : e.tipo === "aviso" ? "#ffd180" : e.tipo === "ok" ? "#9be7a0" : undefined }}>{mmss(e.t)} · {e.texto}</div>)}</div></div>
       </div>
@@ -119,7 +126,7 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
             <strong className="treino-grp">Desfibrilhador</strong>
             <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px" }} aria-label="Energia" value={energia} onChange={(e) => setEnergia(Number(e.target.value))}>{energias.map((e) => <option key={e} value={e}>{e} J{P ? ` (${(e / P.peso).toFixed(1).replace(".", ",").replace(",0", "")} J/kg)` : ""}</option>)}</select>
             <label className="hint"><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> Sync</label>
-            <B a={{ a: "carregar", energia }}>Carregar</B><B a={{ a: "afastar" }}>«Afastem-se!»</B>{modo === "sav" && <B a={{ a: "pads_ap" }}>Pás ântero-posteriores</B>}<B a={{ a: "choque", sync }} off={s.carga === null}>{`⚡ Choque${s.carga !== null ? ` (${s.carga} J)` : ""}`}</B>
+            <B a={{ a: "carregar", energia }}>Carregar</B><B a={{ a: "afastar" }}>«Afastem-se!»</B>{modo === "sav" && <B a={{ a: "pads_ap" }}>Pás ântero-posteriores</B>}<B a={{ a: "choque", sync }} off={s.carga === null}>{`Choque${s.carga !== null ? ` (${s.carga} J)` : ""}`}</B>
           </div>
           {modo === "sav" && <div className="tabs" style={{ padding: 0, flexWrap: "wrap" }}>
             <B a={{ a: "adrenalina" }}>{PD ? `Adrenalina ${PD.adrenalina} µg (10 µg/kg)` : "Adrenalina 1 mg"}</B><B a={{ a: "amiodarona" }}>{PD ? `Amiodarona ${PD.amiodarona} mg (5 mg/kg)` : "Amiodarona (300/150 mg)"}</B><B a={{ a: "lidocaina" }}>{PD ? `Lidocaína ${PD.lidocaina} mg (1 mg/kg)` : "Lidocaína (100+50 mg)"}</B><B a={{ a: "ventilar" }}>Ventilar O₂ 100%</B><B a={{ a: "sga" }}>Via aérea supraglótica</B><B a={{ a: "tot" }}>Tubo endotraqueal</B><B a={{ a: "capnografia" }}>Capnografia</B><B a={{ a: "fluidos" }}>{PD ? `Bólus ${PD.fluidos} ml (10 ml/kg)` : "Fluidos EV"}</B><B a={{ a: "calcio" }}>Cálcio EV</B><B a={{ a: "bicarbonato" }}>Bicarbonato</B></div>}
@@ -136,16 +143,16 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
         <div className="card" style={{ borderColor: s.fim === "morte" ? "#ff5252" : "#39ff88" }}>
           <h3 style={{ marginTop: 0 }}>{fimTexto} — debriefing</h3>
           <p><strong>{d.pontos}/100 — {d.nota}</strong> <span className="hint">(pontuação do exercício, não é uma avaliação clínica)</span></p>
-          <table style={{ width: "100%", fontSize: ".9rem" }}><tbody>{d.metricas.map((m) => <tr key={m.nome}><td>{m.nome}</td><td><strong>{m.valor}</strong></td><td className="hint">alvo: {m.alvo}</td><td>{m.ok === null ? "" : m.ok ? "✅" : "⚠️"}</td></tr>)}</tbody></table>
+          <table style={{ width: "100%", fontSize: ".9rem" }}><tbody>{d.metricas.map((m) => <tr key={m.nome}><td>{m.nome}</td><td><strong>{m.valor}</strong></td><td className="hint">alvo: {m.alvo}</td><td>{m.ok === null ? "" : m.ok ? <Icone n="certoCirculo" className="ico-ok" titulo="cumprido" /> : <Icone n="alerta" className="ico-aviso" titulo="a melhorar" />}</td></tr>)}</tbody></table>
           {s.sc.modo === "sav" && s.fim === "ROSC" && <p className="hint">Pós-ROSC: {s.posRosc.length}/{POSROSC_ITENS.length} itens assinalados.</p>}
-          {d.erros.length > 0 ? <><strong>Erros e porquê</strong><ul>{d.erros.map((e) => <li key={e.codigo}>{e.texto} {e.n > 1 ? `(×${e.n})` : ""} — <span className="hint">{e.ref}</span></li>)}</ul></> : <p>Sem erros assinalados. 👏</p>}
+          {d.erros.length > 0 ? <><strong>Erros e porquê</strong><ul>{d.erros.map((e) => <li key={e.codigo}>{e.texto} {e.n > 1 ? `(×${e.n})` : ""} — <span className="hint">{e.ref}</span></li>)}</ul></> : <p>Sem erros assinalados. Muito bem!</p>}
           {d.causa && <p><strong>Causa oculta:</strong> {d.causa}</p>}
           <strong>Perguntas de reflexão</strong><ul>{d.perguntas.map((q) => <li key={q}>{q}</li>)}</ul>
           <div className="form" style={{ maxWidth: "none", margin: "10px 0" }}>
             <label>Participantes / equipa (opcional, aparece no relatório; não escreva dados de doentes)<input value={equipa} onChange={(e) => setEquipa(e.target.value)} placeholder="Ex.: Equipa B — turno da manhã" /></label>
           </div>
-          <button className="btn" onClick={() => { setErroPdf(""); try { imprimir(`Debriefing — ${s.sc.titulo}`, relatorioMd(s, d, equipa, equipaMd(eq))); } catch (e: any) { setErroPdf(e.message); } }}>🖨 Relatório de debriefing (PDF)</button>{" "}
-          <button className="btn" onClick={() => baixar(`debriefing-${nomeFicheiro(s.sc.titulo)}.md`, relatorioMd(s, d, equipa, equipaMd(eq)), "text/markdown")}>⬇ Relatório (Markdown)</button>{" "}
+          <button className="btn" onClick={() => { setErroPdf(""); try { imprimir(`Debriefing — ${s.sc.titulo}`, relatorioMd(s, d, equipa, equipaMd(eq))); } catch (e: any) { setErroPdf(e.message); } }}><Icone n="imprimir" /> Relatório de debriefing (PDF)</button>{" "}
+          <button className="btn" onClick={() => baixar(`debriefing-${nomeFicheiro(s.sc.titulo)}.md`, relatorioMd(s, d, equipa, equipaMd(eq)), "text/markdown")}><Icone n="descarregar" /> Relatório (Markdown)</button>{" "}
           {erroPdf && <span className="badge err" role="alert">{erroPdf}</span>}
           <button className="btn" onClick={() => onMentor(resumoTexto(s, d))}>Discutir com o mentor</button>{" "}
           <button className="btn" onClick={() => setS(null)}>Novo cenário</button>

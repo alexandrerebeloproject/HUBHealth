@@ -4,6 +4,7 @@ import { addNota } from "../../memoria/store";
 import { allDocs, DocRec } from "../../rag/db";
 import { openCitation } from "../../rag/open";
 import { compararGuidelines, Excerto, excertosPorDoc } from "../../evidencia/ia";
+import { Icone } from "../../lib/Icone";
 
 export default function Guidelines() {
   const [docs, setDocs] = useState<DocRec[]>([]); const [sel, setSel] = useState<number[]>([]); const [tema, setTema] = useState("");
@@ -36,7 +37,7 @@ export default function Guidelines() {
       {rot.length > 0 && <p className="hint">{rot.map(([r, d]) => `${r} = ${d.title}`).join(" · ")}</p>}
       {msg && <p className="msg err">{msg}</p>}
       {txt && <div className="md ev-resp"><Markdown text={txt} /></div>}
-      {ex.length > 0 && <details><summary className="hint">Excertos usados ({ex.length})</summary>{ex.map((e, i) => <div key={i} className="hit"><button className="ci-btn" onClick={() => openCitation(e.doc.path, e.page).catch((x) => setMsg(x.message))}>{e.rotulo}{e.page ? ` p.${e.page}` : ""} ↗</button><span className="hint">{e.texto.slice(0, 300)}…</span></div>)}</details>}
+      {ex.length > 0 && <details><summary className="hint">Excertos usados ({ex.length})</summary>{ex.map((e, i) => <div key={i} className="hit"><button className="ci-btn" onClick={() => openCitation(e.doc.path, e.page).catch((x) => setMsg(x.message))}>{e.rotulo}{e.page ? ` p.${e.page}` : ""} <Icone n="externo" /></button><span className="hint">{e.texto.slice(0, 300)}…</span></div>)}</details>}
       {txt && !busy && <button className="btn" onClick={() => { addNota({ escopo: "global", texto: `Comparação de guidelines — ${tema}\n${rot.map(([r, d]) => `${r} = ${d.title}`).join("; ")}\n\n${txt}`, tags: ["guidelines"] }); setMsg(""); setTxt((t) => t); window.alert("Guardado na Memória."); }}>Guardar na Memória</button>}
     </div>
   );

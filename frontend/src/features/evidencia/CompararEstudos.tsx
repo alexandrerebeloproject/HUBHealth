@@ -3,6 +3,7 @@ import { baixar } from "../../lib/baixar";
 import { certeza, ROB_TXT, robGlobal } from "../../evidencia/grade";
 import { colecoes, listarRefs, Ref } from "../../evidencia/refs";
 import { useArmazem } from "./usar";
+import { Icone } from "../../lib/Icone";
 
 const COLS: { k: string; l: string; v: (r: Ref) => string }[] = [
   { k: "estudo", l: "Estudo", v: (r) => `${r.autores[0]?.split(",")[0] ?? r.titulo.slice(0, 40)}${r.autores.length > 1 ? " et al." : ""} ${r.ano ?? ""}`.trim() },
@@ -30,7 +31,7 @@ export default function CompararEstudos({ abrirFicha }: { abrirFicha: (id: strin
       <div className="ev-barra">
         <select className="search" aria-label="Coleção" value={col} onChange={(e) => setCol(e.target.value)}><option value="">Todas as coleções</option>{colecoes(refs).map((c) => <option key={c}>{c}</option>)}</select>
         <label className="hint"><input type="checkbox" checked={so} onChange={(e) => setSo(e.target.checked)} /> só com ficha</label>
-        <button className="btn" disabled={!l.length} onClick={() => baixar("tabela-estudos.csv", tabelaCsv(l), "text/csv")}>⬇ CSV (Excel)</button>
+        <button className="btn" disabled={!l.length} onClick={() => baixar("tabela-estudos.csv", tabelaCsv(l), "text/csv")}><Icone n="descarregar" /> CSV (Excel)</button>
         <button className="btn" disabled={!l.length} onClick={() => { navigator.clipboard?.writeText(tabelaMd(l)); setMsg("Tabela copiada em Markdown ✓"); }}>Copiar (Markdown)</button>
         {msg && <span className="hint" role="status">{msg}</span>}
       </div>

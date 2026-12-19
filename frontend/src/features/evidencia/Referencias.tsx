@@ -3,6 +3,7 @@ import { baixar } from "../../lib/baixar";
 import { apa, apagarRef, atualizarRef, bibtex, colecoes, ESTADOS, Estado, guardarRefs, importar, listarRefs, Ref, ris, vancouver } from "../../evidencia/refs";
 import { useArmazem } from "./usar";
 import { fonteAntiga } from "../../brain/verificar";
+import { Icone } from "../../lib/Icone";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -31,8 +32,8 @@ export default function Referencias({ abrirFicha }: { abrirFicha: (id: string) =
         <label className="btn">Importar BibTeX/RIS<input type="file" accept=".bib,.ris,.txt" hidden onChange={(e) => e.target.files?.[0] && ler(e.target.files[0])} /></label>
         <button className="btn" onClick={() => setManual(!manual)}>＋ Manual</button>
         <button className="btn" disabled={!alvo.length} onClick={() => { navigator.clipboard?.writeText(lista()); setMsg(`Lista copiada (${alvo.length}).`); }}>Copiar lista ({estilo === "apa" ? "APA" : "Vancouver"})</button>
-        <button className="btn" disabled={!alvo.length} onClick={() => baixar("referencias.bib", bibtex(alvo), "application/x-bibtex")}>⬇ BibTeX</button>
-        <button className="btn" disabled={!alvo.length} onClick={() => baixar("referencias.ris", ris(alvo), "application/x-research-info-systems")}>⬇ RIS</button>
+        <button className="btn" disabled={!alvo.length} onClick={() => baixar("referencias.bib", bibtex(alvo), "application/x-bibtex")}><Icone n="descarregar" /> BibTeX</button>
+        <button className="btn" disabled={!alvo.length} onClick={() => baixar("referencias.ris", ris(alvo), "application/x-research-info-systems")}><Icone n="descarregar" /> RIS</button>
         {sel.size > 0 && <span className="hint">{sel.size} selecionadas <button className="ci-btn" onClick={() => setSel(new Set())}>limpar</button></span>}
         {msg && <span className="hint" role="status">{msg}</span>}
       </div>
@@ -47,15 +48,15 @@ export default function Referencias({ abrirFicha }: { abrirFicha: (id: string) =
               <div className="ev-meta">
                 <select aria-label="Estado da leitura" className={`ev-estado e-${r.estado.replace(" ", "-")}`} value={r.estado} onChange={(e) => atualizarRef(r.id, { estado: e.target.value as Estado })}>{ESTADOS.map((x) => <option key={x}>{x}</option>)}</select>
                 <span className="badge">{r.tipo}</span>
-                {fonteAntiga(r.ano) && <span className="badge warn" title="Mais de 5 anos: confirme se há versão ou evidência mais recente">⏳ {new Date().getFullYear() - r.ano!} anos</span>}
+                {fonteAntiga(r.ano) && <span className="badge warn" title="Mais de 5 anos: confirme se há versão ou evidência mais recente"><Icone n="ampulheta" /> {new Date().getFullYear() - r.ano!} anos</span>}
                 {r.colecoes.map((c) => <span key={c} className="badge">#{c}</span>)}
                 <button className="ci-btn" onClick={() => { const c = window.prompt("Coleções (separadas por vírgulas)", r.colecoes.join(", ")); if (c !== null) atualizarRef(r.id, { colecoes: [...new Set(c.split(",").map((x) => x.trim()).filter(Boolean))] }); }}>coleções</button>
                 <button className="ci-btn" onClick={() => { const n = window.prompt("Notas", r.notas); if (n !== null) atualizarRef(r.id, { notas: n }); }}>notas</button>
                 <button className="ci-btn" onClick={() => abrirFicha(r.id)}>{r.ficha ? "ficha ✓" : "leitura crítica"}</button>
-                {(r.doi || r.url) && <a className="ci-btn" href={r.doi ? `https://doi.org/${r.doi}` : r.url!} target="_blank" rel="noreferrer">abrir ↗</a>}
+                {(r.doi || r.url) && <a className="ci-btn" href={r.doi ? `https://doi.org/${r.doi}` : r.url!} target="_blank" rel="noreferrer">abrir <Icone n="externo" /></a>}
                 <button className="ci-btn" onClick={() => window.confirm("Apagar esta referência?") && apagarRef(r.id)}>apagar</button>
               </div>
-              {r.notas && <p className="hint">📝 {r.notas}</p>}
+              {r.notas && <p className="hint"><Icone n="nota" /> {r.notas}</p>}
             </div>
           </li>
         ))}

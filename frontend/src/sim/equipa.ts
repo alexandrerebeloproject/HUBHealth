@@ -22,6 +22,6 @@ export const temEquipa = (e: Equipa) => Object.values(e.papeis).some((v) => v.tr
 export function equipaMd(e: Equipa): string {
   if (!temEquipa(e)) return "";
   return ["## Trabalho em equipa", "", ...PAPEIS.filter((p) => e.papeis[p.id]?.trim()).map((p) => `- **${p.nome}:** ${e.papeis[p.id].trim()}`), "",
-    `**Comunicação em circuito fechado:** ${pontuacaoEquipa(e)}/${CHECKLIST.length}`, "", ...CHECKLIST.map((c) => `- ${e.check[c.id] ? "✔" : "☐"} ${c.txt}`), "",
+    `**Comunicação em circuito fechado:** ${pontuacaoEquipa(e)}/${CHECKLIST.length}`, "", ...CHECKLIST.map((c) => `- ${e.check[c.id] ? "[x]" : "[ ]"} ${c.txt}`), "",
     ...(e.notas.trim() ? ["**Observações do formador:**", "", e.notas.trim(), ""] : [])].join("\n");
 }

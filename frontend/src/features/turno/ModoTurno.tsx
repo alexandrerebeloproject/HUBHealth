@@ -4,6 +4,7 @@ import { imprimir } from "../../memoria/pdf";
 import { detectIdentifiers } from "../../caso/deidentify";
 import { addTarefa, apagarCama, atualizarCama, BUNDLES, bundleEstado, Cama, delTarefa, devidas, limparTurno, listarCamas, novaCama, passagemSbar, setTarefa } from "../../turno/turno";
 import { useArmazem } from "../evidencia/usar";
+import { Icone } from "../../lib/Icone";
 
 function CamaCard({ c }: { c: Cama }) {
   const [txt, setTxt] = useState(""); const [hora, setHora] = useState(""); const [aberto, setAberto] = useState(false);
@@ -52,10 +53,10 @@ export default function ModoTurno() {
         <form className="ev-barra" onSubmit={(e) => { e.preventDefault(); if (nova.trim()) { novaCama(nova); setNova(""); } }}>
           <input className="search" aria-label="Nova cama" placeholder="ex.: Cama 12" value={nova} onChange={(e) => setNova(e.target.value)} />
           <button className="btn primary" disabled={!nova.trim()}>＋ Cama</button>
-          {typeof Notification !== "undefined" && !notif && <button type="button" className="btn" onClick={async () => setNotif((await Notification.requestPermission()) === "granted")}>🔔 Ativar lembretes do sistema</button>}
+          {typeof Notification !== "undefined" && !notif && <button type="button" className="btn" onClick={async () => setNotif((await Notification.requestPermission()) === "granted")}><Icone n="sino" /> Ativar lembretes do sistema</button>}
           {camas.length > 0 && <>
-            <button type="button" className="btn" onClick={() => imprimir("Passagem de turno", md())}>🖨 Passagem SBAR (PDF)</button>
-            <button type="button" className="btn" onClick={() => baixar("passagem-turno.md", md(), "text/markdown")}>⬇ Markdown</button>
+            <button type="button" className="btn" onClick={() => imprimir("Passagem de turno", md())}><Icone n="imprimir" /> Passagem SBAR (PDF)</button>
+            <button type="button" className="btn" onClick={() => baixar("passagem-turno.md", md(), "text/markdown")}><Icone n="descarregar" /> Markdown</button>
             <button type="button" className="btn" onClick={() => { navigator.clipboard?.writeText(md()); }}>Copiar</button>
             <button type="button" className="btn" onClick={() => window.confirm("Limpar todo o turno (camas, tarefas, SBAR)?") && limparTurno()}>Limpar turno</button>
           </>}

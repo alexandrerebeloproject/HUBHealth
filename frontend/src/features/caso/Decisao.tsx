@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ARVORES, arvoreById, percursoTexto } from "../../decisao/arvores";
 import { addCalculo } from "./rascunho";
+import { Icone } from "../../lib/Icone";
 
 type Passo = { no: string; escolha?: string };
 
@@ -26,7 +27,7 @@ export default function Decisao() {
             <p><strong>{n.texto}</strong></p>
             {n.acoes && <ul>{n.acoes.map((x) => <li key={x}>{x}</li>)}</ul>}
             {n.opcoes && <div className="dec-op">{n.opcoes.map((o) => <button key={o.vai} className={`btn ${p.escolha === o.label ? "primary" : ""}`} onClick={() => escolher(i, o.label, o.vai)}>{o.label}</button>)}</div>}
-            {n.seguinte && i === cam.length - 1 && <button className="btn primary" onClick={() => seguir(i, n.seguinte!)}>Seguinte ▶</button>}
+            {n.seguinte && i === cam.length - 1 && <button className="btn primary" onClick={() => seguir(i, n.seguinte!)}>Seguinte <Icone n="direita" /></button>}
           </li>
         ); })}
       </ol>

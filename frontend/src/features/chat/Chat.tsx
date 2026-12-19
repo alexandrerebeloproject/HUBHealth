@@ -26,6 +26,7 @@ import { BotaoDitado, BotaoPartilhar, MenuModelos, Verificacao } from "./Extras"
 import { fonteAntiga } from "../../brain/verificar";
 import { leituraSuportada, lerEmVozAlta, pararLeitura } from "../../lib/voz";
 import { base64ParaBlob, ocrImagem } from "../../lib/ocr";
+import { Icone } from "../../lib/Icone";
 
 /** Sugestões para começar, por perfil (só preenchem a caixa de texto). */
 const SUGESTOES: Record<string, string[]> = {
@@ -199,7 +200,7 @@ export default function Chat({ profileId }: { profileId: string }) {
     if (!extrair) return;
     const done = (d: object): void => void window.dispatchEvent(new CustomEvent("scc-extraido", { detail: d }));
     const at = anexosRef.current; const s = loadSettings();
-    if (!at.length) { done({ ok: false, erro: "Anexe primeiro o ECG (📎, Ctrl+V ou arrastar)." }); return; }
+    if (!at.length) { done({ ok: false, erro: "Anexe primeiro o ECG (clipe, Ctrl+V ou arrastar)." }); return; }
     if (s.provider !== "ollama" && !window.confirm("O ECG vai ser enviado à IA (Gemini, na nuvem). Confirma que NÃO contém nome, nº de utente, data de nascimento ou outros dados identificáveis?")) { done({ ok: false, erro: "Cancelado." }); return; }
     callLLM(s, ECG_EXTRACT_SYSTEM, [{ role: "user", content: "Lê o ECG anexado e devolve o JSON pedido.", attachments: at }], { json: true })
       .then((r) => { const ex = parseEcgJson(r.text); done(ex ? { ok: true, ex } : { ok: false, erro: "A resposta da IA não veio no formato esperado. Tente de novo ou preencha à mão." }); })
@@ -208,7 +209,7 @@ export default function Chat({ profileId }: { profileId: string }) {
   useEffect(() => {
     if (!auto) return; const t = auto; setAuto("");
     if (busy) return;
-    if (!anexos.length) { setAnexMsg("Anexe primeiro um ficheiro (📎, Ctrl+V ou arrastar) e volte a carregar em «Analisar»."); return; }
+    if (!anexos.length) { setAnexMsg("Anexe primeiro um ficheiro (clipe, Ctrl+V ou arrastar) e volte a carregar em «Analisar»."); return; }
     send(t);
   }, [auto]);
 
@@ -230,9 +231,9 @@ export default function Chat({ profileId }: { profileId: string }) {
               ? <input className="search" autoFocus value={ren.t} aria-label="Novo nome" onChange={(e) => setRen({ id: c.id, t: e.target.value })}
                   onKeyDown={(e) => { if (e.key === "Enter" && ren.t.trim()) { guardarMeta({ ...c, title: ren.t.trim() }); setRen(null); } if (e.key === "Escape") setRen(null); }}
                   onBlur={() => { if (ren.t.trim()) guardarMeta({ ...c, title: ren.t.trim() }); setRen(null); }} />
-              : <button onClick={() => { setConv(c); setError(null); }} title={c.title}>{c.pinned ? "📌 " : ""}{c.title}</button>}
-            <button className="ci-acao" aria-label={c.pinned ? "Desafixar" : "Fixar no topo"} title={c.pinned ? "Desafixar" : "Fixar no topo"} onClick={() => guardarMeta({ ...c, pinned: !c.pinned })}>{c.pinned ? "◉" : "○"}</button>
-            <button className="ci-acao" aria-label="Mudar o nome" title="Mudar o nome" onClick={() => setRen({ id: c.id, t: c.title })}>✎</button>
+              : <button onClick={() => { setConv(c); setError(null); }} title={c.title}>{c.pinned ? <><Icone n="fixar" /> </> : ""}{c.title}</button>}
+            <button className="ci-acao" aria-label={c.pinned ? "Desafixar" : "Fixar no topo"} title={c.pinned ? "Desafixar" : "Fixar no topo"} onClick={() => guardarMeta({ ...c, pinned: !c.pinned })}><Icone n="fixar" cheio={c.pinned} /></button>
+            <button className="ci-acao" aria-label="Mudar o nome" title="Mudar o nome" onClick={() => setRen({ id: c.id, t: c.title })}><Icone n="editar" /></button>
             <button className="ci-acao" aria-label="Apagar" title="Apagar" onClick={async () => { if (!window.confirm(`Apagar a conversa «${c.title}»?`)) return; await deleteConversation(c.id); if (c.id === conv.id) setConv(newConv(profileId)); refresh(); }}>×</button>
           </div>
         ))}
@@ -246,24 +247,24 @@ export default function Chat({ profileId }: { profileId: string }) {
               <div className="sug">{(SUGESTOES[profileId] ?? SUGESTOES.geral).map((t) => <button key={t} className="sug-chip" onClick={() => setInput(t)}>{t}</button>)}</div>
             </div>
           )}
-          {conv.messages.length > 1 && !busy && <div className="chat-topo"><button className="ci-btn" onClick={exportarMd} title="Descarregar a conversa em Markdown">⬇ Markdown</button><button className="ci-btn" onClick={exportarPdf} title="Abrir versão para imprimir / guardar em PDF">🖨 PDF</button><BotaoPartilhar conv={conv} /></div>}
+          {conv.messages.length > 1 && !busy && <div className="chat-topo"><button className="ci-btn" onClick={exportarMd} title="Descarregar a conversa em Markdown"><Icone n="descarregar" /> Markdown</button><button className="ci-btn" onClick={exportarPdf} title="Abrir versão para imprimir / guardar em PDF"><Icone n="imprimir" /> PDF</button><BotaoPartilhar conv={conv} /></div>}
           {conv.messages.map((m, i) => (
             <div key={i} className={`msg ${m.role}`}>{m.caso ? <CaseView r={m.caso} /> : m.role === "assistant" && m.content ? <Markdown text={m.content} onCite={m.sources?.length ? (n) => { const s = m.sources!.find((x) => x.n === n); if (s) (s.url ? Promise.resolve(void window.open(s.url, "_blank", "noopener")) : openCitation(s.path, s.page)).catch((e) => setError({ text: String(e.message ?? e), canFallback: false })); } : undefined} /> : (m.content || (busy ? "…" : ""))}
-              {((m as any).anexos?.length > 0 || (m.attachments?.length ?? 0) > 0) && <div className="hint">📎 {((m as any).anexos ?? m.attachments?.map((a: any) => a.name)).join(", ")}</div>}
+              {((m as any).anexos?.length > 0 || (m.attachments?.length ?? 0) > 0) && <div className="hint"><Icone n="anexo" /> {((m as any).anexos ?? m.attachments?.map((a: any) => a.name)).join(", ")}</div>}
               {m.content && !busy && (
                 <div className="msg-acoes">
-                  <button className="ci-btn" onClick={() => copiar(i, m.content)} title="Copiar texto">{copiado === i ? "✓ Copiado" : "⧉ Copiar"}</button>
-                  {m.role === "assistant" && i === ultimaResp && <button className="ci-btn" onClick={regenerar} title="Pedir de novo a resposta">↻ Regenerar</button>}
-                  {m.role === "assistant" && !m.caso && (m.excertos?.length ?? 0) > 0 && <button className="ci-btn" aria-pressed={verif === i} onClick={() => setVerif(verif === i ? null : i)} title="Comparar cada frase com o excerto da fonte citada">🔎 Verificar</button>}
-                  {m.role === "assistant" && !m.caso && leituraSuportada() && <button className="ci-btn" onClick={() => lerEmVozAlta(m.content)} onDoubleClick={pararLeitura} title="Ler em voz alta (voz do sistema, sem rede). Duplo clique para parar.">🔊 Ler</button>}
-                  {m.role === "assistant" && !m.caso && !m.segunda && seg === null && <button className="ci-btn" onClick={() => segundaOpiniao(i)} title="O outro modelo (Gemini ↔ Ollama) responde à mesma pergunta e compara">⚖ 2.ª opinião</button>}
-                  {m.role === "user" && (i === ultimaResp || i === ultimaResp - 1) && <button className="ci-btn" onClick={editarUltima} title="Editar e reenviar esta pergunta">✎ Editar</button>}
+                  <button className="ci-btn" onClick={() => copiar(i, m.content)} title="Copiar texto">{copiado === i ? <><Icone n="certo" /> Copiado</> : <><Icone n="copiar" /> Copiar</>}</button>
+                  {m.role === "assistant" && i === ultimaResp && <button className="ci-btn" onClick={regenerar} title="Pedir de novo a resposta"><Icone n="regenerar" /> Regenerar</button>}
+                  {m.role === "assistant" && !m.caso && (m.excertos?.length ?? 0) > 0 && <button className="ci-btn" aria-pressed={verif === i} onClick={() => setVerif(verif === i ? null : i)} title="Comparar cada frase com o excerto da fonte citada"><Icone n="verificar" /> Verificar</button>}
+                  {m.role === "assistant" && !m.caso && leituraSuportada() && <button className="ci-btn" onClick={() => lerEmVozAlta(m.content)} onDoubleClick={pararLeitura} title="Ler em voz alta (voz do sistema, sem rede). Duplo clique para parar."><Icone n="som" /> Ler</button>}
+                  {m.role === "assistant" && !m.caso && !m.segunda && seg === null && <button className="ci-btn" onClick={() => segundaOpiniao(i)} title="O outro modelo (Gemini ↔ Ollama) responde à mesma pergunta e compara"><Icone n="balanca" /> 2.ª opinião</button>}
+                  {m.role === "user" && (i === ultimaResp || i === ultimaResp - 1) && <button className="ci-btn" onClick={editarUltima} title="Editar e reenviar esta pergunta"><Icone n="editar" /> Editar</button>}
                 </div>
               )}
               {verif === i && m.excertos && <Verificacao texto={m.content} excertos={m.excertos} />}
               {(m.segunda || seg === i) && (
                 <details className="segunda" open>
-                  <summary>⚖ 2.ª opinião {m.segunda ? `— ${m.segunda.provider === "gemini" ? "Gemini" : "Ollama"} (${m.segunda.modelo})` : "— a gerar…"}</summary>
+                  <summary><Icone n="balanca" /> 2.ª opinião {m.segunda ? `— ${m.segunda.provider === "gemini" ? "Gemini" : "Ollama"} (${m.segunda.modelo})` : "— a gerar…"}</summary>
                   <Markdown text={m.segunda?.texto ?? segTxt ?? ""} />
                   {seg === i && <button className="ci-btn" onClick={() => abort.current?.abort()}>Parar</button>}
                   <p className="hint">A 2.ª opinião usa a mesma conversa mas não volta a pesquisar fontes. Divergências são sinal para verificar nas fontes, não para escolher a resposta que mais agrada.</p>
@@ -274,7 +275,7 @@ export default function Chat({ profileId }: { profileId: string }) {
                 <div className="sources">
                   {m.sources.map((s) => (
                     <button key={s.n} className="src" title={s.path} onClick={() => (s.url ? Promise.resolve(void window.open(s.url, "_blank")) : openCitation(s.path, s.page)).catch((e) => setError({ text: String(e.message ?? e), canFallback: false }))}>
-                      [F{s.n}] {s.protocolo ? "⭐ " : ""}{s.title.slice(0, 70)}{s.year ? ` (${s.year})` : ""}{s.page ? ` · p.${s.page}` : ""}{fonteAntiga(s.year) ? <span className="selo-antigo" title={`Publicada há ${new Date().getFullYear() - s.year!} anos: confirme se há versão mais recente`}> ⏳</span> : null}
+                      [F{s.n}] {s.protocolo ? <><Icone n="estrela" cheio className="ico-prot" /> </> : ""}{s.title.slice(0, 70)}{s.year ? ` (${s.year})` : ""}{s.page ? ` · p.${s.page}` : ""}{fonteAntiga(s.year) ? <span className="selo-antigo" title={`Publicada há ${new Date().getFullYear() - s.year!} anos: confirme se há versão mais recente`}> <Icone n="ampulheta" /></span> : null}
                     </button>
                   ))}
                   {badCites(m.content, m.sources.length).length > 0 && <span className="badge warn">Citação inexistente: {badCites(m.content, m.sources.length).map((n) => `[F${n}]`).join(" ")}</span>}
@@ -295,10 +296,10 @@ export default function Chat({ profileId }: { profileId: string }) {
           )}
           <div ref={endRef} />
         </div>
-        {anexos.length > 0 && <div className="sources" aria-label="Anexos">{anexos.map((a, i) => <span key={i} className="src">{a.mime.startsWith("image/") ? <img src={dataUrl(a)} alt="" style={{ height: 28, verticalAlign: "middle", borderRadius: 4 }} /> : "PDF"} {a.name.slice(0, 24)} {a.mime.startsWith("image/") && <button className="ci-btn" style={{ padding: "1px 6px" }} disabled={!!ocr} title="Extrair o texto da imagem aqui no computador (OCR local, nada é enviado)" onClick={() => extrairTexto(i)}>{ocr?.i === i ? `${ocr.e}… ${Math.round(ocr.p * 100)}%` : "🔤 Texto"}</button>} <button style={{ all: "unset", cursor: "pointer" }} aria-label="Remover anexo" onClick={() => setAnexos(anexos.filter((_, k) => k !== i))}>×</button></span>)}</div>}
+        {anexos.length > 0 && <div className="sources" aria-label="Anexos">{anexos.map((a, i) => <span key={i} className="src">{a.mime.startsWith("image/") ? <img src={dataUrl(a)} alt="" style={{ height: 28, verticalAlign: "middle", borderRadius: 4 }} /> : "PDF"} {a.name.slice(0, 24)} {a.mime.startsWith("image/") && <button className="ci-btn" style={{ padding: "1px 6px" }} disabled={!!ocr} title="Extrair o texto da imagem aqui no computador (OCR local, nada é enviado)" onClick={() => extrairTexto(i)}>{ocr?.i === i ? `${ocr.e}… ${Math.round(ocr.p * 100)}%` : <><Icone n="texto" /> Texto</>}</button>} <button style={{ all: "unset", cursor: "pointer" }} aria-label="Remover anexo" onClick={() => setAnexos(anexos.filter((_, k) => k !== i))}>×</button></span>)}</div>}
         {anexMsg && <span className="badge err" role="alert">{anexMsg}</span>}
         <div className="chat-input">
-          <label className="btn" style={{ cursor: "pointer" }} title="Anexar imagem ou PDF (desidentificado)">📎<input type="file" hidden multiple accept={ACCEPT} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
+          <label className="btn" style={{ cursor: "pointer" }} title="Anexar imagem ou PDF (desidentificado)" aria-label="Anexar"><Icone n="anexo" /><input type="file" hidden multiple accept={ACCEPT} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
           <MenuModelos input={input} setInput={setInput} ta={taRef} />
           <BotaoDitado set={(f) => setInput(f)} disabled={busy} />
           <textarea ref={taRef} value={input} rows={3} placeholder={window.innerWidth < 700 ? "Escreva aqui…" : "Escreva aqui… (Enter envia, Shift+Enter nova linha, Esc para) · Ctrl+V cola um print"} disabled={busy}

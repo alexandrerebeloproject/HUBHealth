@@ -5,6 +5,7 @@ import { certeza, Desenho, DESCE, DOMINIOS, Ficha, fichaMd, fichaVazia, Juizo, R
 import { extrairFicha } from "../../evidencia/ia";
 import { atualizarRef, listarRefs } from "../../evidencia/refs";
 import { useArmazem } from "./usar";
+import { Icone } from "../../lib/Icone";
 
 const desenhoDe = (tipo: string): Desenho => (/RCT/i.test(tipo) ? "RCT" : /revis|meta/i.test(tipo) ? "revisão sistemática" : /coorte|observ|caso/i.test(tipo) ? "observacional" : "RCT");
 
@@ -31,7 +32,7 @@ export default function LeituraCritica({ refId, setRefId }: { refId: string; set
       {r.resumo && <details><summary className="hint">Resumo</summary><p className="hint">{r.resumo}</p></details>}
       <div className="ev-barra">
         <label>Desenho <select className="search" value={f.desenho} onChange={(e) => set({ desenho: e.target.value as Desenho, rob: {} })}>{(["RCT", "observacional", "revisão sistemática", "outro"] as Desenho[]).map((d) => <option key={d}>{d}</option>)}</select></label>
-        <button className="btn" disabled={busy} onClick={ia} title="Envia o título e o resumo ao modelo escolhido nas Definições">{busy ? "A extrair…" : "✨ Pré-preencher com IA (resumo)"}</button>
+        <button className="btn" disabled={busy} onClick={ia} title="Envia o título e o resumo ao modelo escolhido nas Definições">{busy ? "A extrair…" : <><Icone n="magia" /> Pré-preencher com IA (resumo)</>}</button>
         {busy && <button className="btn" onClick={() => ac.current?.abort()}>Parar</button>}
       </div>
       <h4>PICO e resultados</h4>
@@ -50,7 +51,7 @@ export default function LeituraCritica({ refId, setRefId }: { refId: string; set
       <label className="largo">Notas / aplicabilidade<textarea className="search" rows={3} value={f.notas} onChange={(e) => set({ notas: e.target.value })} /></label>
       <div className="ev-barra">
         <button className="btn primary" onClick={guardar}>Guardar ficha</button>
-        <button className="btn" onClick={() => baixar(`ficha-${nomeFicheiro(r.titulo)}.md`, md(), "text/markdown")}>⬇ Markdown</button>
+        <button className="btn" onClick={() => baixar(`ficha-${nomeFicheiro(r.titulo)}.md`, md(), "text/markdown")}><Icone n="descarregar" /> Markdown</button>
         <button className="btn" onClick={() => { addNota({ escopo: "global", texto: md(), tags: ["leitura-critica"] }); setMsg("Guardada na Memória ✓"); }}>Guardar na Memória</button>
         {msg && <span className="hint" role="status">{msg}</span>}
       </div>

@@ -40,6 +40,6 @@ export function passagemSbar(l: Cama[]): string {
     const pend = c.tarefas.filter((t) => !t.feita); const bs = Object.keys(c.bundles).filter((b) => BUNDLES[b]);
     return [`### ${c.cama}${c.problema ? ` — ${c.problema}` : ""}`, `- **S:** ${c.S || "—"}`, `- **B:** ${c.B || "—"}`, `- **A:** ${c.A || "—"}`, `- **R:** ${c.R || "—"}`,
       ...(pend.length ? [`- **Pendentes:** ${pend.map((t) => `${t.hora ? t.hora + " " : ""}${t.texto}`).join("; ")}`] : []),
-      ...bs.map((b) => { const e = bundleEstado(c, b); return `- **Bundle ${BUNDLES[b].nome}:** ${e.feitos}/${e.total}${e.completo ? " ✔" : ` — falta: ${BUNDLES[b].itens.filter((i) => !c.bundles[b][i]).join("; ")}`}`; })].join("\n");
+      ...bs.map((b) => { const e = bundleEstado(c, b); return `- **Bundle ${BUNDLES[b].nome}:** ${e.feitos}/${e.total}${e.completo ? " ✓" : ` — falta: ${BUNDLES[b].itens.filter((i) => !c.bundles[b][i]).join("; ")}`}`; })].join("\n");
   }).join("\n\n");
 }

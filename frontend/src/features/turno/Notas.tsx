@@ -6,6 +6,7 @@ import { loadSettings } from "../../lib/store";
 import { addCalculo } from "../caso/rascunho";
 import { BotaoDitado } from "../chat/Extras";
 import { Formato, notaDeJson, notaMd, notaVazia, promptNota, SECOES } from "../../analise/notas";
+import { Icone } from "../../lib/Icone";
 
 export default function Notas() {
   const [f, setF] = useState<Formato>(() => (localStorage.getItem("scc.notas.formato") as Formato) || "SBAR");
@@ -31,7 +32,7 @@ export default function Notas() {
       {ids.length > 0 && <p className="badge warn">Possíveis identificadores ({ids.map((i) => i.tipo).join(", ")}) — vão ser substituídos antes do envio.</p>}
       <div className="ev-barra">
         <BotaoDitado set={(f) => setLivre(f)} disabled={busy} />
-        <button className="btn primary" disabled={busy || !livre.trim()} onClick={organizar}>{busy ? "A organizar…" : `✨ Organizar em ${f}`}</button>
+        <button className="btn primary" disabled={busy || !livre.trim()} onClick={organizar}>{busy ? "A organizar…" : <><Icone n="magia" /> Organizar em {f}</>}</button>
         {busy && <button className="btn" onClick={() => ac.current?.abort()}>Parar</button>}
         {msg && <span className="hint" role="status">{msg}</span>}
       </div>

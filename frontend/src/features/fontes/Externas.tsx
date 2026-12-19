@@ -5,6 +5,7 @@ import { CONNECTORS, searchAll, SourceStatus } from "../../sources";
 import { deepLinks } from "../../sources/links";
 import { SourceItem } from "../../sources/types";
 import { deItem, guardarRefs } from "../../evidencia/refs";
+import { Icone } from "../../lib/Icone";
 
 export default function Externas() {
   const [s, setS] = useState<Settings>(loadSettings());
@@ -47,7 +48,7 @@ export default function Externas() {
       <input className="search" style={{ width: "100%", marginTop: 8 }} value={qg} onChange={(e) => setQg(e.target.value)} placeholder="Palavras-chave simples (Semantic Scholar, OpenAlex, YouTube…) — para vídeos, acrescente ex.: «lecture» ou «tutorial»" />
       <div style={{ display: "flex", gap: 8, margin: "8px 0", flexWrap: "wrap" }}>
         <button className="btn" disabled={busy || !(qp || text).trim()} onClick={go}>{busy ? "A pesquisar…" : "Pesquisar fontes ativas"}</button>
-        {deepLinks(qg || qp || text).map((l) => <a key={l.label} className="src" href={l.url} target="_blank" rel="noreferrer">{l.label} ↗</a>)}
+        {deepLinks(qg || qp || text).map((l) => <a key={l.label} className="src" href={l.url} target="_blank" rel="noreferrer">{l.label} <Icone n="externo" /></a>)}
       </div>
       {status.map((x) => <span key={x.id} className={`badge ${x.ok ? "ok" : "err"}`} style={{ marginRight: 6 }}>{x.label}: {x.ok ? `${x.count}` : x.error}</span>)}
       {items?.length === 0 && <p className="hint">Sem resultados.</p>}

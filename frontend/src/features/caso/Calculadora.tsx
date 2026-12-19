@@ -8,6 +8,7 @@ import { alternarFavorito, favoritos, historico, limparHistorico, registar } fro
 import { usePedido } from "../../lib/pedido";
 import { Field, Result } from "../../calc/types";
 import { addCalculo } from "./rascunho";
+import { Icone } from "../../lib/Icone";
 
 export function CalcForm({ id, compact = false, onChat }: { id: string; compact?: boolean; onChat?: (t: string) => void }) {
   const c = calcById(id); const [v, setV] = useState<Record<string, any>>({}); const [r, setR] = useState<Result | null>(null); const [added, setAdded] = useState(false); const [cop, setCop] = useState(false);
@@ -53,7 +54,7 @@ export default function Calculadoras() {
   const chip = (c: { id: string; nome: string; descricao: string }) => (
     <span key={c.id} className={`calc-chip ${id === c.id ? "active" : ""}`}>
       <button className="calc-nome" onClick={() => setId(c.id)} title={c.descricao}>{c.nome}</button>
-      <button className="calc-fav" aria-label={fav.includes(c.id) ? `Tirar ${c.nome} dos favoritos` : `Marcar ${c.nome} como favorita`} title={fav.includes(c.id) ? "Tirar dos favoritos" : "Marcar como favorita"} onClick={() => alternarFavorito(c.id)}>{fav.includes(c.id) ? "★" : "☆"}</button>
+      <button className="calc-fav" aria-label={fav.includes(c.id) ? `Tirar ${c.nome} dos favoritos` : `Marcar ${c.nome} como favorita`} title={fav.includes(c.id) ? "Tirar dos favoritos" : "Marcar como favorita"} onClick={() => alternarFavorito(c.id)}><Icone n="estrela" cheio={fav.includes(c.id)} /></button>
     </span>
   );
   const favs = fav.map(calcById).filter((c) => c && bate(c));
@@ -62,7 +63,7 @@ export default function Calculadoras() {
       <div className="card calc-lista">
         <h3 style={{ marginTop: 0 }}>Calculadoras clínicas</h3>
         <input className="search" type="search" value={q} placeholder="Procurar (ex.: sépsis, QTc, Kt/V)…" aria-label="Procurar calculadora" onChange={(e) => setQ(e.target.value)} style={{ width: "100%", boxSizing: "border-box" }} />
-        {favs.length > 0 && <><h4>★ Favoritas</h4><div className="calc-chips">{favs.map(chip)}</div></>}
+        {favs.length > 0 && <><h4><Icone n="estrela" cheio /> Favoritas</h4><div className="calc-chips">{favs.map(chip)}</div></>}
         {GRUPOS.map((g) => { const l = g.l.filter(bate); return l.length ? <div key={g.nome}><h4>{g.nome}</h4><div className="calc-chips">{l.map(chip)}</div></div> : null; })}
       </div>
       <div className="card calc-form">

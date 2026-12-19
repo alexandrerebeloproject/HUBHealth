@@ -3,6 +3,7 @@ import { ecgLeitura } from "../../calc/cardio";
 import { Result } from "../../calc/types";
 import { addCalculo } from "./rascunho";
 import { ECG_VAZIO, EcgCampos, EcgExtraido } from "./ecgExtract";
+import { Icone } from "../../lib/Icone";
 
 const emit = (name: string, detail?: unknown) => window.dispatchEvent(new CustomEvent(name, { detail }));
 type Estado = "idle" | "a-extrair" | "erro";
@@ -38,7 +39,7 @@ export default function EcgEditavel() {
         {ex.ilegiveis.length > 0 && <p className="hint">Não conseguiu medir com segurança: {ex.ilegiveis.join(", ")}. Meça no traçado.</p>}</div>}
       {(Object.keys(ROT) as (keyof EcgCampos)[]).map((k) => OPC[k]
         ? <label key={k}>{ROT[k]}<select value={c[k]} onChange={(e) => set(k, e.target.value)}>{OPC[k]!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-        : <label key={k}>{ROT[k]}{ex && !c[k] ? " — por preencher" : ""}{ilegivel(k) ? " ⚠" : ""}<input type="number" value={c[k]} onChange={(e) => set(k, e.target.value)} /></label>)}
+        : <label key={k}>{ROT[k]}{ex && !c[k] ? " — por preencher" : ""}{ilegivel(k) ? <> <Icone n="alerta" /></> : ""}<input type="number" value={c[k]} onChange={(e) => set(k, e.target.value)} /></label>)}
       <label className="hint"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> Confirmo que revi o traçado e que estes valores estão corretos</label>
       <button className="btn" disabled={!ok} onClick={() => setR(ecgLeitura({ fc: c.fc, regular: c.regular, ondaP: c.ondaP, pr: c.pr, qrs: c.qrs, qt: c.qt, eixo: c.eixo, st: c.st }))}>Calcular sinalizações</button>
       {r?.erro && <span className="badge err" role="alert">{r.erro}</span>}

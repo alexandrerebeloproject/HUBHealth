@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Config, vista, corrigir, mensagemResultado, linkWhatsApp, linkEmail, codigoResultado } from "../../quiz/gerar";
+import { Icone } from "../../lib/Icone";
 
 export default function QuizParticipante({ cfg }: { cfg: Config }) {
   const v = useMemo(() => vista(cfg), [cfg]);
@@ -25,7 +26,7 @@ export default function QuizParticipante({ cfg }: { cfg: Config }) {
               </label>
             );
           })}
-          {fim && cfg.mostrar && <p className="hint">{resp[i] === q.certa ? "✔ " : "✘ "}{q.e}</p>}
+          {fim && cfg.mostrar && <p className="hint"><Icone n={resp[i] === q.certa ? "certo" : "errado"} /> {q.e}</p>}
         </div>
       ))}
       {!fim ? (

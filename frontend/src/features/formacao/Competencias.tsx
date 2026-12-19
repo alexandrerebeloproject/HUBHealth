@@ -5,6 +5,7 @@ import { listarSessoes } from "../../sim/sessoes";
 import { listarCartoes } from "../../formacao/flashcards";
 import { listarRefs } from "../../evidencia/refs";
 import { certificadoMd, horas, resumir, todasAtividades } from "../../formacao/atividades";
+import { Icone } from "../../lib/Icone";
 
 const dia = (d: string, fim = false) => (d ? new Date(d + (fim ? "T23:59:59" : "T00:00:00")).getTime() : fim ? Date.now() : 0);
 
@@ -39,7 +40,7 @@ export default function Competencias() {
           ))}
           <div className="comp-cx"><small>Leitura crítica</small><b>{refs.filter((x) => x.ficha).length}</b><small>fichas de {refs.length} referências</small></div>
         </div>
-        {COMP.filter((c) => c.n && c.v !== null && c.v < c.alvo).length > 0 && <p className="hint">💡 A reforçar: {COMP.filter((c) => c.n && c.v !== null && c.v < c.alvo).map((c) => c.nome).join(", ")}.</p>}
+        {COMP.filter((c) => c.n && c.v !== null && c.v < c.alvo).length > 0 && <p className="hint"><Icone n="ideia" /> A reforçar: {COMP.filter((c) => c.n && c.v !== null && c.v < c.alvo).map((c) => c.nome).join(", ")}.</p>}
       </div>
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Horas de formação</h3>
@@ -51,8 +52,8 @@ export default function Competencias() {
         <p><strong>Total: {horas(tot)}</strong> em {l.length} atividades</p>
         <table className="comp-tab"><thead><tr><th>Atividade</th><th>N.º</th><th>Tempo</th><th>Média</th></tr></thead><tbody>{r.map((x) => <tr key={x.tipo}><td>{x.tipo}</td><td>{x.n}</td><td>{horas(x.segundos)}</td><td>{x.media ?? "—"}</td></tr>)}</tbody></table>
         <div className="ev-barra">
-          <button className="btn primary" disabled={!l.length} onClick={() => imprimir("Registo de horas de formação", md())}>🖨 Registo de horas (PDF)</button>
-          <button className="btn" disabled={!l.length} onClick={() => baixar("horas-formacao.md", md(), "text/markdown")}>⬇ Markdown</button>
+          <button className="btn primary" disabled={!l.length} onClick={() => imprimir("Registo de horas de formação", md())}><Icone n="imprimir" /> Registo de horas (PDF)</button>
+          <button className="btn" disabled={!l.length} onClick={() => baixar("horas-formacao.md", md(), "text/markdown")}><Icone n="descarregar" /> Markdown</button>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { abrirCanal, EstadoMonitor, MsgCanal } from "../../sim/canal";
 import Monitor from "./Monitor";
+import { Icone } from "../../lib/Icone";
 
 const mmss = (x: number) => `${Math.floor(x / 60)}:${String(Math.round(x) % 60).padStart(2, "0")}`;
 const RITMO: Record<string, string> = { VF: "FV", pVT: "TV sem pulso", ASY: "Assistolia", PEA: "AESP", BRADI: "Bradicardia", TACHI: "Taquicardia", ORG: "Ritmo organizado", SINUS: "Sinusal" };
@@ -18,7 +19,7 @@ export default function MonitorInstrutor() {
   if (!e) return <div className="mi mi-espera"><h2>Monitor do instrutor</h2><p>À espera de uma sessão de simulação… Inicie um cenário na janela principal (Simulação › Treino). Esta janela pode ser arrastada para o 2.º ecrã ou projetor.</p></div>;
   return (
     <div className="mi">
-      <header className="mi-topo"><strong>{e.titulo}</strong><span className="mi-t">⏱ {mmss(e.t)}</span>{e.fim && <span className="badge ok">{e.fim}</span>}</header>
+      <header className="mi-topo"><strong>{e.titulo}</strong><span className="mi-t"><Icone n="relogio" /> {mmss(e.t)}</span>{e.fim && <span className="badge ok">{e.fim}</span>}</header>
       <div className="mi-corpo">
         <div className="mi-mon"><Monitor rhythm={e.rhythm} cpr={e.cpr} ligado={e.ligado} v={e.v} /></div>
         <aside className="mi-lado">
