@@ -411,3 +411,44 @@ mark[class^="c-"] { background: var(--hl); color: inherit; border-radius: 3px; }
 .cmp-datas { display: flex; gap: 10px; flex-wrap: wrap; }
 .lt-k { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #4cc9f0; vertical-align: middle; }
 .lt-k.fora { background: #fbbf24; } .lt-k.alerta { background: #f87171; }
+/* Modo equipa e monitor do instrutor */
+.eq-painel summary { cursor: pointer; }
+.eq-papeis { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 8px 0; }
+.eq-papeis label, .eq-notas { display: flex; flex-direction: column; gap: 3px; font-size: .82rem; }
+.eq-papeis input, .eq-notas textarea { background: rgba(2,11,31,.7); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+.eq-check { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 14px; margin: 8px 0; font-size: .88rem; }
+.mi { min-height: 100vh; background: #000; color: #e2e8f0; display: flex; flex-direction: column; padding: 12px; box-sizing: border-box; gap: 10px; font-family: system-ui, sans-serif; }
+.mi-espera { justify-content: center; align-items: center; text-align: center; }
+.mi-topo { display: flex; gap: 16px; align-items: center; font-size: 1.3rem; }
+.mi-t { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 1.6rem; }
+.mi-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; flex: 1; }
+.mi-mon canvas { width: 100% !important; height: auto; }
+.mi-lado { display: flex; flex-direction: column; gap: 8px; }
+.mi-cx { border: 1px solid #334155; border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; }
+.mi-cx small { color: #94a3b8; } .mi-cx b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.mi-cx.alerta { border-color: #f87171; animation: mi-pisca 1s infinite; } .mi-cx .ok { color: #4ade80; } .mi-cx .err { color: #f87171; }
+@keyframes mi-pisca { 50% { background: rgba(248,113,113,.2); } }
+.mi-log { max-height: 26vh; overflow: auto; font-size: .95rem; border-top: 1px solid #334155; padding-top: 6px; }
+.mi-ev.erro { color: #fca5a5; } .mi-ev.aviso { color: #fcd34d; } .mi-ev.ok { color: #86efac; }
+@media (max-width: 800px) { .mi-corpo { grid-template-columns: 1fr; } }
+/* Formação */
+.fc-cartao { text-align: center; }
+.fc-frente { font-size: 1.25rem; font-weight: 600; margin: 16px 0; }
+.fc-verso { white-space: pre-wrap; border-top: 1px solid var(--border); padding-top: 12px; line-height: 1.5; }
+.fc-q { justify-content: center; }
+.ci-passo { border-left: 3px solid var(--cyan); padding-left: 12px; margin: 12px 0; }
+.ci-info { background: rgba(76,201,240,.08); border-radius: 8px; padding: 6px 10px; }
+.ci-op { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.ci-btn-op { text-align: left; white-space: normal; }
+.ci-btn-op.certa { border-color: #4ade80 !important; background: rgba(74,222,128,.18) !important; color: #fff !important; }
+.ci-btn-op.errada { border-color: #f87171 !important; background: rgba(248,113,113,.18) !important; color: #fff !important; }
+.ci-exp.ok { color: #86efac; } .ci-exp.err { color: #fca5a5; }
+.ci-fim { border-top: 1px solid var(--border); margin-top: 12px; }
+.comp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.comp-cx { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.comp-cx b { font-size: 1.6rem; } .comp-cx small { color: #94a3b8; }
+.comp-barra { position: relative; height: 8px; background: rgba(148,163,184,.2); border-radius: 4px; }
+.comp-barra span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #fbbf24; }
+.comp-barra span.ok { background: #4ade80; }
+.comp-barra i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #e2e8f0; }
+.comp-tab { width: 100%; border-collapse: collapse; } .comp-tab td, .comp-tab th { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; }

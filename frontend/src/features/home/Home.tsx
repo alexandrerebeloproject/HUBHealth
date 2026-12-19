@@ -6,6 +6,7 @@ const TILES: { id: SectionId; label: string; desc: string }[] = [
   { id: "memoria", label: "Memória", desc: "Notas e exportação" },
   { id: "evidencia", label: "Evidência", desc: "Referências, leitura crítica, revisões" },
   { id: "turno", label: "Turno & Notas", desc: "Linha temporal, SOAP/SBAR, turno" },
+  { id: "formacao", label: "Formação", desc: "Flashcards, casos, competências" },
   { id: "biblioteca", label: "Biblioteca 3D & Vídeos", desc: "Anatomia, fisiologia, intervenções" },
   { id: "fontes", label: "Fontes & Pasta Local", desc: "Biblioteca e fontes" },
   { id: "definicoes", label: "Definições", desc: "IA, chaves e pasta" },

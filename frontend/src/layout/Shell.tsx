@@ -23,6 +23,7 @@ const Farmacos = lazy(() => import("../features/caso/Farmacos"));
 const Casos = lazy(() => import("../features/caso/Casos"));
 const Evidencia = lazy(() => import("../features/evidencia/Evidencia"));
 const Turno = lazy(() => import("../features/turno/Turno"));
+const Formacao = lazy(() => import("../features/formacao/Formacao"));
 
 const TODAS = [...MAIN_TABS, ...CROSS_TABS];
 
@@ -98,6 +99,7 @@ export default function Shell() {
               {section === "memoria" && <Memoria />}
               {section === "evidencia" && <Evidencia sub={sub} />}
               {section === "turno" && <Turno sub={sub} />}
+              {section === "formacao" && <Formacao sub={sub} />}
               {section === "biblioteca" && <Biblioteca />}
             </Suspense>
           </main>

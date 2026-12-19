@@ -69,7 +69,7 @@ export function resumoTexto(s: State, d: Debrief): string {
 }
 
 /** Relatório de debriefing em Markdown (para imprimir / guardar em PDF). */
-export function relatorioMd(s: State, d: Debrief, participantes = ""): string {
+export function relatorioMd(s: State, d: Debrief, participantes = "", equipa = ""): string {
   const mm = (t: number) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, "0")}`;
   const l = [
     `# Relatório de debriefing — ${s.sc.titulo}`, "",
@@ -82,6 +82,7 @@ export function relatorioMd(s: State, d: Debrief, participantes = ""): string {
     `## Erros e porquê`, "", ...(d.erros.length ? d.erros.map((e) => `- **${e.texto}**${e.n > 1 ? ` (×${e.n})` : ""} — ${e.ref}`) : ["- Sem erros assinalados."]), "",
     ...(d.causa ? [`## Causa oculta`, "", `- ${d.causa}`, ""] : []),
     ...(s.fim === "ROSC" ? [`## Cuidados pós-reanimação assinalados`, "", `- ${s.posRosc.length} item(ns): ${s.posRosc.join(", ") || "nenhum"}`, ""] : []),
+    ...(equipa ? [equipa] : []),
     `## Perguntas de reflexão`, "", ...d.perguntas.map((q) => `- ${q}`), "",
     `## Cronologia`, "", ...s.ev.map((e) => `- ${mm(e.t)} · ${e.tipo === "erro" ? "✘ " : e.tipo === "aviso" ? "⚠ " : e.tipo === "ok" ? "✔ " : ""}${e.texto}`), "",
     `## Notas do formador`, "", "- ", "- ", "",

@@ -1,6 +1,6 @@
 import { expect, test } from "./ajuda";
 
-const SECCOES = ["Consulta Geral", "Cardiologia", "Diálise", "Simulação", "Casos", "Memória", "Evidência", "Biblioteca 3D", "Fontes", "Definições"];
+const SECCOES = ["Consulta Geral", "Cardiologia", "Diálise", "Simulação", "Casos", "Memória", "Evidência", "Turno", "Formação", "Biblioteca 3D", "Fontes", "Definições"];
 
 test("todas as secções abrem a partir do início, sem erros", async ({ page }) => {
   for (const s of SECCOES) {
