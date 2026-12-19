@@ -5,7 +5,7 @@ import { debrief, relatorioMd, resumoTexto } from "../../sim/debrief";
 import { imprimir } from "../../memoria/pdf";
 import { baixar, nomeFicheiro } from "../../lib/baixar";
 import { guardarSessao } from "../../sim/sessoes";
-import { CAUSAS, Cause, cenarioAleatorio, pedDoses, SCENARIOS, Scenario } from "../../sim/scenarios";
+import { CAUSAS, Cause, cenarioAleatorio, pedDoses, regenerarCenario, SCENARIOS, Scenario } from "../../sim/scenarios";
 import { fracaoTotal } from "../../sim/engine";
 import Monitor from "./Monitor";
 import { abrirCanal, MsgCanal } from "../../sim/canal";
@@ -18,6 +18,7 @@ const POS: Record<string, string> = { via_aerea: "Via aérea avançada (intubaç
 export default function Treino({ onMentor }: { onMentor: (texto: string) => void }) {
   const [s, setS] = useState<State | null>(null); const [vel, setVel] = useState(1); const [pausa, setPausa] = useState(false);
   const [energia, setEnergia] = useState(200); const [sync, setSync] = useState(false); const guardado = useRef(false); const [equipa, setEquipa] = useState(""); const [erroPdf, setErroPdf] = useState("");
+  const [regen, setRegen] = useState(false); const [novoTitulo, setNovoTitulo] = useState(false);
   const [eq, setEq] = useState<Equipa>(equipaVazia); const canal = useRef<BroadcastChannel | null>(null);
   useEffect(() => { canal.current = abrirCanal(); return () => { canal.current?.close(); canal.current = null; }; }, []);
   // Envia o estado para o monitor do instrutor (outra janela) sempre que muda.
@@ -71,11 +72,13 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
   );
 
   const go = (a: Action) => setS((x) => (x ? act(x, a) : x));
-  // Recomeça o cenário do zero; no aleatório sorteia outro ritmo e outra causa.
+  // Gera um cenário novo do mesmo tipo (outro doente/apresentação); no aleatório sorteia outro ritmo e causa.
   const regenerar = () => {
-    if (!s.fim && s.ev.length > 1 && !window.confirm("Regenerar o cenário? A sessão atual é descartada (não entra no desempenho).")) return;
-    const base = s.sc.id === "aleatorio" ? cenarioAleatorio(Math.floor(Math.random() * 1e6)) : SCENARIOS.find((x) => x.id === s.sc.id) ?? s.sc;
-    iniciar(base);
+    if (regen) return;
+    if (!s.fim && s.ev.length > 1 && !window.confirm("Gerar um novo cenário? A sessão atual é descartada (não entra no desempenho).")) return;
+    setRegen(true); setPausa(true);
+    const novo = regenerarCenario(s.sc, Math.floor(Math.random() * 1e6));
+    setTimeout(() => { iniciar(novo); setRegen(false); setNovoTitulo(true); setTimeout(() => setNovoTitulo(false), 1600); }, 900);
   };
   const B = ({ a, children, off }: { a: Action; children: string; off?: boolean }) => <button className="btn" disabled={!!s.fim || off} onClick={() => go(a)}>{children}</button>;
   const par = emParagem(s); const modo = s.sc.modo; const ligado = s.monitor || s.pads; const v = vitais(s);
@@ -87,7 +90,7 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
   return (
     <div className="treino" ref={caixa}>
       <div className="card treino-barra">
-        <strong>{s.sc.titulo}</strong><span className="badge"><Icone n="relogio" /> {mmss(s.t)}</span>{P && PD && <span className="badge" title="Doses calculadas por peso (ERC PLS)">Pediátrico · {P.idade} · {P.peso} kg · choque {PD.energia} J · adrenalina {PD.adrenalina} µg</span>}
+        <strong className={novoTitulo ? "treino-novo" : ""}>{s.sc.titulo}</strong><span className="badge"><Icone n="relogio" /> {mmss(s.t)}</span>{P && PD && <span className="badge" title="Doses calculadas por peso (ERC PLS)">Pediátrico · {P.idade} · {P.peso} kg · choque {PD.energia} J · adrenalina {PD.adrenalina} µg</span>}
         {ciclo !== null && <span className={`badge ${devePesquisarRitmo(s) ? "err" : "ok"}`} role="status">{devePesquisarRitmo(s) ? "Ciclo de 2 min completo: ANALISAR RITMO" : `Próxima análise em ${mmss(ciclo)}`}</span>}
         {par && <span className="badge warn">Compressões {s.cpr ? "ativas" : "PARADAS"}</span>}
         <label className="hint">Velocidade <select style={{ color: "var(--text)", background: "rgba(2,11,31,.9)", border: "1px solid var(--border)", borderRadius: 6, padding: "4px 6px" }} value={vel} onChange={(e) => setVel(Number(e.target.value))}><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select></label>
@@ -103,9 +106,10 @@ export default function Treino({ onMentor }: { onMentor: (texto: string) => void
         <label className="eq-notas">Observações do formador<textarea rows={2} value={eq.notas} onChange={(e) => setEq({ ...eq, notas: e.target.value })} /></label>
       </details>
       <div className="treino-corpo">
+      {regen && <div className="treino-regen" role="status" aria-live="polite"><div className="treino-regen-caixa"><span className="spinner" aria-hidden /><strong>A gerar novo cenário…</strong><span className="hint">Outro doente, outra apresentação</span></div></div>}
       <div className="treino-esq">
       <Monitor rhythm={s.rhythm} cpr={s.cpr} ligado={ligado} v={v} />
-      <div className="card treino-registo"><div className="treino-registo-topo"><strong>Registo</strong><button className="ci-btn" onClick={regenerar} title={s.sc.id === "aleatorio" ? "Sorteia um novo cenário aleatório (ritmo e causa)" : "Recomeça este cenário do início"}><Icone n="regenerar" /> Regenerar cenário</button></div>
+      <div className="card treino-registo"><div className="treino-registo-topo"><strong>Registo</strong><button className="ci-btn" onClick={regenerar} disabled={regen} aria-busy={regen} title={s.sc.id === "aleatorio" ? "Sorteia outro ritmo e outra causa oculta" : "Gera outro cenário do mesmo tipo (outro doente e apresentação)"}><Icone n="regenerar" className={regen ? "ico-gira" : ""} /> {regen ? "A gerar…" : "Regenerar cenário"}</button></div>
         <div ref={logRef} className="treino-log" aria-live="polite">
           {s.ev.map((e, i) => <div key={i} style={{ color: e.tipo === "erro" ? "#ff8a80" : e.tipo === "aviso" ? "#ffd180" : e.tipo === "ok" ? "#9be7a0" : undefined }}>{mmss(e.t)} · {e.texto}</div>)}</div></div>
       </div>
