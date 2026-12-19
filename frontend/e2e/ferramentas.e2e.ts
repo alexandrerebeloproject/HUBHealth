@@ -16,7 +16,7 @@ test("simulação pediátrica até ao relatório de debriefing", async ({ page }
   await page.getByRole("button", { name: /Bradicardia pediátrica/ }).click();
   await expect(page.getByText(/2 anos · 12 kg/)).toBeVisible();
   await page.getByRole("button", { name: /Oxigenar e ventilar/ }).click();
-  await expect(page.getByText(/debriefing/i).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /debriefing/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /Relatório de debriefing \(PDF\)/ })).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Relatório \(Markdown\)/ }).click()]);
   expect(dl.suggestedFilename()).toMatch(/^debriefing-.*\.md$/);
