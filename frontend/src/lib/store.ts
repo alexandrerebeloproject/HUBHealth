@@ -7,6 +7,7 @@ export interface Settings {
   ollama_model: string;
   ollama_vision_model: string;
   ollama_embed_model: string;
+  semantic_search: boolean;
   use_library: boolean;
   use_external: boolean;
   sources: Record<string, boolean>;
@@ -23,6 +24,7 @@ export const DEFAULTS: Settings = {
   ollama_model: "qwen2.5:7b",
   ollama_vision_model: "gemma3:4b",
   ollama_embed_model: "bge-m3",
+  semantic_search: false,
   use_library: true,
   use_external: false,
   sources: { pubmed: true, pmc: false, clinicaltrials: false, semanticscholar: true, openalex: true, youtube: false },

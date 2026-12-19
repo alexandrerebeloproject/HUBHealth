@@ -14,7 +14,8 @@ export async function retrieveSources(q: string, s: Settings, act: Act = noAct):
   if (s.use_library) {
     try {
       act("info", "A pesquisar na biblioteca local…");
-      const hits = await searchLibrary(bilingualQuery(q, qs), 6);
+      const sem = s.semantic_search ? { url: s.ollama_url, model: s.ollama_embed_model, pergunta: q } : undefined;
+      const hits = await searchLibrary(bilingualQuery(q, qs), 6, sem, (m, aviso) => { if (aviso) act("warn", aviso); else if (m === "híbrida") act("info", "Pesquisa híbrida: palavras + significado (embeddings locais)."); });
       act(hits.length ? "ok" : "warn", hits.length ? `${hits.length} excertos encontrados em ${new Set(hits.map((h) => h.doc.id)).size} documentos.` : "Nada relevante na biblioteca local.");
       hits.forEach((h) => { const n = sources.length + 1; const r: SourceRef = { n, title: h.doc.title, year: h.doc.year, page: h.page, path: h.doc.path, doi: h.doc.doi, type: h.doc.type, origin: "local" }; sources.push(r); blocks.push({ ...r, text: h.text }); });
     } catch { act("warn", "Biblioteca local indisponível."); }

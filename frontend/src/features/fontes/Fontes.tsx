@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bilingualQuery, generateQueries } from "../../brain/queries";
-import { loadSettings } from "../../lib/store";
+import { loadSettings, saveSettings } from "../../lib/store";
+import { estadoVetores, gerarVetores, limparVetores } from "../../rag/semantica";
 import Externas from "./Externas";
 import Documentos from "./Documentos";
 import { fsSupported, libraryStatus, regrantLibrary } from "../../lib/store";
@@ -16,7 +17,7 @@ function Biblioteca() {
   const [lib, setLib] = useState<{ name: string; granted: boolean } | null>(null);
   const [q, setQ] = useState(""); const [hits, setHits] = useState<Hit[] | null>(null);
   const [msg, setMsg] = useState("");
-  const [translate, setTranslate] = useState(true);
+  const [translate, setTranslate] = useState(true); const [modo, setModo] = useState("");
   const abort = useRef<AbortController | null>(null);
   const running = !!prog && !prog.finished;
 
@@ -27,7 +28,7 @@ function Biblioteca() {
     setMsg(""); abort.current = new AbortController();
     try {
       await reindex((p) => { setProg(p); if (p.finished || p.done % 5 === 0) refresh().catch(() => {}); }, abort.current.signal, full);
-      await refresh();
+      await refresh(); window.dispatchEvent(new Event("scc-indexado"));
     } catch (e: any) { setMsg(e.message ?? String(e)); }
   };
 
@@ -59,16 +60,17 @@ function Biblioteca() {
           </div>
         )}
         {msg && <p className="badge err" role="alert">{msg}</p>}
-        <p className="hint">A indexação lê os ficheiros no browser, só em leitura. Mantenha o separador aberto até acabar. PDFs digitalizados (sem texto) não são lidos — falta OCR.</p>
+        <p className="hint">A indexação lê os ficheiros no browser, só em leitura. Mantenha o separador aberto até acabar. PDFs digitalizados (só imagem, sem texto) não são indexados; para prints e fotos use «🔤 Texto» no chat (OCR local).</p>
       </div>
 
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Pesquisar na biblioteca</h3>
-        <form onSubmit={async (e) => { e.preventDefault(); setHits(await searchLibrary(translate ? bilingualQuery(q, await generateQueries(q, loadSettings())) : q, 8)); }} style={{ display: "flex", gap: 8 }}>
+        <form onSubmit={async (e) => { e.preventDefault(); const s = loadSettings(); setModo(""); setHits(await searchLibrary(translate ? bilingualQuery(q, await generateQueries(q, s)) : q, 8, s.semantic_search ? { url: s.ollama_url, model: s.ollama_embed_model, pergunta: q } : undefined, (m, av) => setModo(av ?? (m === "híbrida" ? "Pesquisa híbrida: palavras + significado." : "")))); }} style={{ display: "flex", gap: 8 }}>
           <input style={{ flex: 1 }} className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ex.: anticoagulação na fibrilhação auricular" />
           <button className="btn">Pesquisar</button>
         </form>
         <label className="hint"><input type="checkbox" checked={translate} onChange={(e) => setTranslate(e.target.checked)} /> Pesquisar também em inglês/português (a IA traduz a pergunta)</label>
+        {modo && <p className="hint">{modo}</p>}
         {hits && hits.length === 0 && <p className="hint">Sem resultados.</p>}
         {hits?.map((h, i) => (
           <div key={h.chunkId} className="hit">
@@ -83,6 +85,40 @@ function Biblioteca() {
   );
 }
 
+/** Pesquisa por significado: embeddings gerados pelo Ollama no próprio PC. */
+function Semantica() {
+  const [st, setSt] = useState(loadSettings()); const [est, setEst] = useState<{ feitos: number; total: number } | null>(null);
+  const [prog, setProg] = useState<{ feitos: number; total: number } | null>(null); const [msg, setMsg] = useState(""); const ab = useRef<AbortController | null>(null);
+  const atualizar = () => estadoVetores(loadSettings().ollama_embed_model).then(setEst).catch(() => {});
+  useEffect(() => { atualizar(); }, []);
+  const set = (p: Partial<typeof st>) => { const n = { ...loadSettings(), ...p }; saveSettings(n); setSt(n); if (p.ollama_embed_model) atualizar(); };
+  const gerar = async () => {
+    setMsg(""); ab.current = new AbortController(); const s = loadSettings();
+    try { await gerarVetores(s.ollama_url, s.ollama_embed_model, (feitos, total) => setProg({ feitos, total }), ab.current.signal); }
+    catch (e: any) { if (e?.name !== "AbortError") setMsg(e?.message ?? String(e)); }
+    setProg(null); atualizar();
+  };
+  useEffect(() => { const h = () => { if (loadSettings().semantic_search) gerar(); else atualizar(); }; window.addEventListener("scc-indexado", h); return () => window.removeEventListener("scc-indexado", h); }, []);
+  const a_correr = !!prog;
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>Pesquisa por significado (Ollama, local)</h3>
+      <p className="hint">Além das palavras, a app compara o <b>significado</b> da pergunta com cada excerto, por isso uma pergunta em português encontra artigos em inglês mesmo sem palavras em comum. Os vetores são calculados pelo Ollama no seu PC (nada sai do computador). Na 1.ª vez, no terminal: <code>ollama pull {st.ollama_embed_model}</code> (≈1,2 GB para o bge-m3).</p>
+      <label className="hint" style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={st.semantic_search} onChange={(e) => set({ semantic_search: e.target.checked })} /> Usar pesquisa por significado no chat e na pesquisa da biblioteca</label>
+      <label className="hint">Modelo de embeddings <input className="search" value={st.ollama_embed_model} onChange={(e) => set({ ollama_embed_model: e.target.value.trim() })} style={{ marginLeft: 6 }} /></label>
+      {est && <p>{est.feitos}/{est.total} excertos com vetor{est.total > 0 && est.feitos === est.total ? " ✓" : ""}</p>}
+      {prog && <><progress value={prog.feitos} max={Math.max(1, prog.total)} style={{ width: "100%" }} /><div className="hint">{prog.feitos}/{prog.total} — pode continuar a usar a app; mantenha este separador aberto.</div></>}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button className="btn" disabled={a_correr || !est?.total} onClick={gerar}>{est && est.feitos > 0 && est.feitos < est.total ? "Continuar a gerar vetores" : "Gerar vetores"}</button>
+        {a_correr && <button className="btn" onClick={() => ab.current?.abort()}>Parar</button>}
+        <button className="btn" disabled={a_correr} onClick={async () => { if (window.confirm("Apagar todos os vetores? (pode voltar a gerá-los)")) { await limparVetores(); atualizar(); } }}>Apagar vetores</button>
+      </div>
+      {msg && <p className="badge err" role="alert">{msg}</p>}
+      <p className="hint">Com a opção ligada, quando indexar documentos novos os vetores são gerados a seguir. Se o Ollama estiver desligado, a pesquisa continua a funcionar só por palavras.</p>
+    </div>
+  );
+}
+
 const TABS = ["Indexação e pesquisa", "Documentos (escolher fontes)", "Fontes externas"];
 
 export default function Fontes() {
@@ -92,7 +128,7 @@ export default function Fontes() {
       <div className="tabs" role="tablist" style={{ padding: 0, marginBottom: 12 }}>
         {TABS.map((n, i) => <button key={n} role="tab" aria-selected={tab === i} className={`tab ${tab === i ? "active" : ""}`} onClick={() => setTab(i)}>{n}</button>)}
       </div>
-      {tab === 0 && <Biblioteca />}
+      {tab === 0 && <><Biblioteca /><div style={{ marginTop: 16 }}><Semantica /></div></>}
       {tab === 1 && <Documentos />}
       {tab === 2 && <Externas />}
     </div>
