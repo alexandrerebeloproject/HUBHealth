@@ -181,11 +181,18 @@ a.src { color: var(--cyan); }
 .card { border-radius: 18px; backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 8px 32px rgba(0,10,40,.45), inset 0 1px 0 rgba(255,255,255,.12); }
 .topbar { justify-content: flex-start; gap: 14px; padding: 8px 16px; flex-wrap: wrap; }
 .brand-btn { background: none; border: 0; color: var(--cyan); font-weight: 800; letter-spacing: .08em; cursor: pointer; padding: 6px 4px; }
-.hexnav { display: flex; gap: 4px; flex-wrap: wrap; filter: drop-shadow(0 0 1px rgba(76,201,240,.9)); }
-.hexchip { border: 0; cursor: pointer; color: var(--muted); padding: 7px 22px; font-size: .78rem; background: rgba(10,40,90,.85);
-  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%); transition: background .2s, color .2s; }
-.hexchip:hover { background: rgba(30,90,170,.9); color: var(--text); }
-.hexchip.active { background: linear-gradient(135deg, #1b78c8, #0d4a9a); color: #fff; font-weight: 700; }
+.hexnav { display: flex; gap: 10px; flex-wrap: wrap; padding: 4px 6px 8px 0; }
+/* janelas de vidro em camadas (estilo "glass panes") */
+.hexchip { position: relative; border: 1px solid rgba(190,220,255,.55); cursor: pointer; color: #cfe0f5; padding: 8px 20px; font-size: .78rem; border-radius: 9px;
+  background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(150,190,235,.08) 55%, rgba(255,255,255,.04));
+  backdrop-filter: blur(8px); box-shadow: 0 6px 14px rgba(0,10,40,.45), inset 0 1px 0 rgba(255,255,255,.35);
+  transform: perspective(500px) rotateX(8deg) rotateY(-6deg); transition: transform .2s, background .2s, color .2s, box-shadow .2s; }
+.hexchip::before, .hexchip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid rgba(190,220,255,.3); pointer-events: none; z-index: -1; }
+.hexchip::before { transform: translate(-4px,-4px); background: rgba(150,190,235,.10); }
+.hexchip::after { transform: translate(-8px,-8px); opacity: .6; }
+.hexchip:hover { color: #fff; transform: perspective(500px) rotateX(4deg) rotateY(-3deg) translateY(-2px); background: linear-gradient(160deg, rgba(255,255,255,.32), rgba(150,190,235,.14)); }
+.hexchip.active { color: #fff; font-weight: 700; border-color: #ffb066;
+  background: linear-gradient(160deg, rgba(255,255,255,.30), rgba(60,120,200,.30)); box-shadow: 0 6px 16px rgba(0,10,40,.5), inset 0 -3px 0 #f08a3c, inset 0 1px 0 rgba(255,255,255,.45); }
 @media (max-width: 700px) { .hexchip { padding: 6px 14px; font-size: .68rem; } }
 
 /* ===== Simulação: cenários em vidro sobre fundo urbano ===== */
