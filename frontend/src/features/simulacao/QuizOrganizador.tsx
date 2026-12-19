@@ -85,17 +85,26 @@ function Criar() {
       {cats.length === 0 && <p className="hint">Escolha pelo menos uma categoria.</p>}
       <p><button className="btn" onClick={() => setSeed(Math.floor(Math.random() * 1e6))}><Icone n="dado" /> Gerar outro conjunto aleatório</button> <span className="hint">{cfg.ids.length} questões neste conjunto</span></p>
       <h3>Enviar</h3>
-      <p>
-        <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer" onClick={() => guardarQuiz(cfg, "Partilhado por WhatsApp")}>Partilhar por WhatsApp</a>{" "}
-        <a className="btn" href={`mailto:?subject=${encodeURIComponent(titulo)}&body=${encodeURIComponent(texto)}`} onClick={() => guardarQuiz(cfg, "Partilhado por email")}>Partilhar por email</a>{" "}
-        <button className="btn" onClick={() => copiar(link, "l")}>{copiado === "l" ? "Copiado ✓" : "Copiar ligação"}</button>{" "}
-        <button className="btn" onClick={() => copiar(texto, "t")}>{copiado === "t" ? "Copiado ✓" : "Copiar mensagem"}</button>{" "}
-        <button className="btn" onClick={() => { guardarQuiz(cfg, "Ficheiro HTML descarregado"); baixar("quiz.html", htmlAutonomo(cfg), "text/html"); }}>Descarregar ficheiro HTML (anexo, funciona offline)</button>{" "}
-        <button className="btn" onClick={() => window.open(link, "_blank")}>Pré-visualizar como participante</button>{" "}
-        <button className="btn" onClick={() => { guardarQuiz(cfg, "Guardado no arquivo"); setCopiado("g"); setTimeout(() => setCopiado(""), 2000); }}>{copiado === "g" ? "Guardado ✓ (ver em «Os meus quizzes»)" : "Guardar em «Os meus quizzes»"}</button>
-      </p>
+      <div className="envio">
+        <section className="envio-grupo">
+          <h4>Partilhar</h4>
+          <a className="envio-btn principal" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer" onClick={() => guardarQuiz(cfg, "Partilhado por WhatsApp")}><Icone n="mensagem" /><span>WhatsApp</span></a>
+          <a className="envio-btn" href={`mailto:?subject=${encodeURIComponent(titulo)}&body=${encodeURIComponent(texto)}`} onClick={() => guardarQuiz(cfg, "Partilhado por email")}><Icone n="email" /><span>Email</span></a>
+        </section>
+        <section className="envio-grupo">
+          <h4>Copiar</h4>
+          <button className="envio-btn" onClick={() => copiar(link, "l")}><Icone n={copiado === "l" ? "certo" : "ligacao"} /><span>{copiado === "l" ? "Ligação copiada" : "Copiar ligação"}</span></button>
+          <button className="envio-btn" onClick={() => copiar(texto, "t")}><Icone n={copiado === "t" ? "certo" : "copiar"} /><span>{copiado === "t" ? "Mensagem copiada" : "Copiar mensagem"}</span></button>
+        </section>
+        <section className="envio-grupo">
+          <h4>Mais opções</h4>
+          <button className="envio-btn" title="Ficheiro para anexar a um email; funciona sem internet" onClick={() => { guardarQuiz(cfg, "Ficheiro HTML descarregado"); baixar("quiz.html", htmlAutonomo(cfg), "text/html"); }}><Icone n="ficheiro" /><span>Ficheiro HTML <small>(offline)</small></span></button>
+          <button className="envio-btn" onClick={() => window.open(link, "_blank")}><Icone n="olho" /><span>Pré-visualizar</span></button>
+          <button className="envio-btn" onClick={() => { guardarQuiz(cfg, "Guardado no arquivo"); setCopiado("g"); setTimeout(() => setCopiado(""), 2000); }}><Icone n={copiado === "g" ? "certo" : "guardar"} /><span>{copiado === "g" ? "Guardado em «Os meus quizzes»" : "Guardar em «Os meus quizzes»"}</span></button>
+        </section>
+      </div>
       <p className="hint">A ligação contém as questões escolhidas; as respostas certas fazem parte do código da aplicação pública, por isso trata-se de um quiz de formação, não de uma avaliação com controlo de fraude. Ligações antigas continuam a funcionar (o banco só cresce no fim).</p>
-      <p><button className="btn" onClick={() => setVer(!ver)}>{ver ? "Esconder" : "Ver"} questões e chave de correção</button></p>
+      <p><button className="envio-btn envio-sec" onClick={() => setVer(!ver)}><Icone n="olho" /><span>{ver ? "Esconder" : "Ver"} questões e chave de correção</span></button></p>
       {ver && <ol>{vista(cfg).map((q) => <li key={q.id}><b>{q.q}</b> <span className="badge">{q.cat}</span><br /><span className="hint">Certa: {q.opcoes[q.certa]} — {q.e}</span></li>)}</ol>}
     </div>
   );
