@@ -1,12 +1,12 @@
 import { expect, test } from "./ajuda";
 
-const SECCOES = ["Consulta Geral", "Cardiologia", "Diálise", "Simulação", "Casos", "Memória", "Biblioteca 3D", "Fontes", "Definições"];
+const SECCOES = ["Consulta Geral", "Cardiologia", "Diálise", "Simulação", "Casos", "Memória", "Evidência", "Biblioteca 3D", "Fontes", "Definições"];
 
 test("todas as secções abrem a partir do início, sem erros", async ({ page }) => {
   for (const s of SECCOES) {
     await page.goto("./");
     await page.locator(".hm-hex", { hasText: new RegExp(s.split(" ")[0], "i") }).first().click();
-    await expect(page.locator(".hexchip.active")).toContainText(s.split(" ")[0]);
+    await expect(page.locator(".hexchip.active")).toHaveAttribute("aria-label", new RegExp(s.split(" ")[0]));
     await expect(page.locator("main")).not.toContainText("A carregar…", { timeout: 10_000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
   }

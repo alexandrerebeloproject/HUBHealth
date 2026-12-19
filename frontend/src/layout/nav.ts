@@ -1,20 +1,26 @@
-export type SectionId = "home" | "geral" | "cardio" | "dialise" | "simulacao" | "casos" | "memoria" | "biblioteca" | "fontes" | "definicoes";
+export type SectionId = "home" | "geral" | "cardio" | "dialise" | "simulacao" | "casos" | "memoria" | "evidencia" | "biblioteca" | "fontes" | "definicoes";
 
-export const MAIN_TABS: { id: SectionId; label: string; desc: string }[] = [
-  { id: "geral", label: "Consulta Geral", desc: "Medicina e Enfermagem" },
-  { id: "cardio", label: "Cardiologia", desc: "Arritmologia, EEF, Hemodinâmica, UCIC" },
+export const MAIN_TABS: { id: SectionId; label: string; desc: string; curto?: string }[] = [
+  { id: "geral", label: "Consulta Geral", curto: "Geral", desc: "Medicina e Enfermagem" },
+  { id: "cardio", label: "Cardiologia", curto: "Cardio", desc: "Arritmologia, EEF, Hemodinâmica, UCIC" },
   { id: "dialise", label: "Diálise", desc: "HD, DP, CRRT/SLED" },
-  { id: "simulacao", label: "Simulação SAV / SBV / DAE", desc: "Cenários e debriefing" },
+  { id: "simulacao", label: "Simulação SAV / SBV / DAE", curto: "Simulação", desc: "Cenários e debriefing" },
 ];
 
-export const CROSS_TABS: { id: SectionId; label: string }[] = [
+export const CROSS_TABS: { id: SectionId; label: string; curto?: string }[] = [
   { id: "casos", label: "Casos" },
   { id: "memoria", label: "Memória" },
-  { id: "biblioteca", label: "Biblioteca 3D & Vídeos" },
-  { id: "fontes", label: "Fontes & Pasta Local" },
+  { id: "evidencia", label: "Evidência" },
+  { id: "biblioteca", label: "Biblioteca 3D & Vídeos", curto: "Biblioteca" },
+  { id: "fontes", label: "Fontes & Pasta Local", curto: "Fontes" },
   { id: "definicoes", label: "Definições" },
 ];
 
 export const CARDIO_SUBTABS = ["Arritmologia", "Estudos Eletrofisiológicos", "Hemodinâmica", "UCIC / Cardio"];
 
 export const GERAL_SUBTABS = ["Chat", "Novo caso", "Calculadoras", "Árvores de decisão", "Fármacos", "Segurança do doente"];
+
+export const EVIDENCIA_SUBTABS = ["Referências", "Leitura crítica", "Comparar estudos", "Revisão sistemática", "Alertas", "Guidelines", "Leitor & destaques"];
+
+/** Secções com sub-separadores (na barra por baixo do topo e nas rotas #/secção/n). */
+export const SUBTABS: Partial<Record<SectionId, string[]>> = { geral: GERAL_SUBTABS, cardio: CARDIO_SUBTABS, evidencia: EVIDENCIA_SUBTABS };

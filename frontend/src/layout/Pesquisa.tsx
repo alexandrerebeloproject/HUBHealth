@@ -11,15 +11,18 @@ import { listNotas } from "../memoria/store";
 import { listar as listarMedia } from "../media/store";
 import { nomeVisivel } from "../media/itens";
 import { PROFILES } from "../brain/prompts";
-import { CARDIO_SUBTABS, CROSS_TABS, GERAL_SUBTABS, MAIN_TABS } from "./nav";
+import { CROSS_TABS, MAIN_TABS, SUBTABS } from "./nav";
+import { listarRefs } from "../evidencia/refs";
 import { Entrada, excerto, procurar } from "./indice";
 import { irPara, rotaDoPerfil } from "./rota";
 
 function seccoes(): Entrada[] {
   const l: Entrada[] = [];
   for (const t of [...MAIN_TABS, ...CROSS_TABS]) l.push({ tipo: "Secção", titulo: t.label, texto: "desc" in t ? String(t.desc) : "", rota: { section: t.id, sub: 0 } });
-  GERAL_SUBTABS.forEach((s, i) => i && l.push({ tipo: "Secção", titulo: `Consulta Geral › ${s}`, texto: s, rota: { section: "geral", sub: i } }));
-  CARDIO_SUBTABS.forEach((s, i) => l.push({ tipo: "Secção", titulo: `Cardiologia › ${s}`, texto: s, rota: { section: "cardio", sub: i } }));
+  for (const [sec, subs] of Object.entries(SUBTABS)) {
+    const nome = [...MAIN_TABS, ...CROSS_TABS].find((t) => t.id === sec)?.label ?? sec;
+    subs!.forEach((s, i) => (i || sec === "cardio") && l.push({ tipo: "Secção", titulo: `${nome} › ${s}`, texto: s, rota: { section: sec as any, sub: i } }));
+  }
   return l;
 }
 
@@ -34,6 +37,7 @@ async function construir(): Promise<Entrada[]> {
   }
   for (const n of listNotas()) l.push({ tipo: "Nota", titulo: n.texto.slice(0, 70), texto: `${n.texto} ${n.tags.join(" ")}`, detalhe: n.tags.map((t) => `#${t}`).join(" "), rota: { section: "memoria", sub: 0 }, pedido: ["memoria-tab", "1"] });
   for (const m of listarMedia()) l.push({ tipo: "Biblioteca", titulo: nomeVisivel(m.titulo), texto: `${m.titulo} ${m.etiquetas.join(" ")} ${m.notas} ${m.marcas.map((x) => x.texto).join(" ")}`, detalhe: m.tipo === "video" ? "Vídeo" : "Modelo 3D", rota: { section: "biblioteca", sub: 0 }, pedido: ["media", m.id] });
+  for (const r of listarRefs()) l.push({ tipo: "Referência", titulo: r.titulo, texto: `${r.titulo} ${r.autores.join(" ")} ${r.revista ?? ""} ${r.notas} ${r.colecoes.join(" ")}`, detalhe: `${r.autores[0] ?? ""}${r.ano ? ` · ${r.ano}` : ""} · ${r.estado}`, rota: { section: "evidencia", sub: 1 }, pedido: ["ficha", r.id] });
   return l;
 }
 
