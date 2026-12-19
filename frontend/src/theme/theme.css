@@ -486,3 +486,32 @@ mark[class^="c-"] { background: var(--hl); color: inherit; border-radius: 3px; }
 .hm-painel li { padding: 3px 0; font-size: .9rem; }
 .hm-painel a { color: #e2e8f0; text-decoration: none; } .hm-painel a:hover { color: var(--cyan); }
 @media (max-width: 900px) { .hm-painel { display: none; } }
+/* Monitor de ECG (treino e monitor do instrutor) */
+.monitor { background: #000; border-radius: 10px; border: 1px solid #123; padding: 8px; display: flex; flex-direction: column; min-height: 0; }
+.monitor canvas { width: 100%; height: 170px; display: block; }
+.monitor-vitais { display: flex; gap: 22px; flex-wrap: wrap; font-family: monospace; margin-top: 6px; font-size: 1.05rem; }
+/* Treino: tudo dentro do ecrã */
+.treino { display: flex; flex-direction: column; gap: 8px; }
+.treino .card { padding: 10px 14px; margin: 0; }
+.treino-barra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.treino .eq-painel summary { cursor: pointer; }
+.treino-corpo { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.treino-esq, .treino-dir { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.treino-log { max-height: 220px; overflow: auto; font-size: .85rem; margin-top: 6px; }
+.treino-acoes { display: grid; gap: 8px; }
+.treino-grp { font-size: .85rem; }
+@media (min-width: 1000px) {
+  .treino { height: var(--treino-h, calc(100dvh - 200px)); min-height: 420px; }
+  .treino-corpo { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .treino-esq .monitor { flex: 0 1 auto; }
+  .treino-esq .monitor canvas { height: clamp(110px, 24vh, 260px); }
+  .treino-registo { flex: 1; min-height: 90px; display: flex; flex-direction: column; }
+  .treino-log { flex: 1; max-height: none; min-height: 0; }
+  .treino-dir { overflow: auto; padding-right: 2px; }
+  .treino .btn { padding: 7px 11px; font-size: .86rem; }
+  .treino .tabs { gap: 6px; }
+  .treino-barra .btn { padding: 5px 10px; }
+}
+.treino-barra label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.treino .eq-painel[open] { max-height: 40vh; overflow: auto; }
+@media (min-width: 1000px) and (min-height: 950px) { .treino .btn { padding: 10px 15px; font-size: .95rem; } .treino .tabs { gap: 8px; } .treino-acoes { gap: 12px; } }
