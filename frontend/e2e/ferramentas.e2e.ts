@@ -85,3 +85,16 @@ test("árvore de decisão e verificador de fármacos", async ({ page }) => {
   await expect(page.locator(".farm-alerta.alto").first()).toBeVisible();
   await expect(page.locator(".farm")).toContainText("Ajuste renal: AINE");
 });
+
+test("fluxogramas de consulta rápida: escolher algoritmo e ver ramos", async ({ page }) => {
+  await page.goto("./#/simulacao");
+  await page.getByRole("tab", { name: "Fluxogramas" }).click();
+  await expect(page.locator(".fx-pagina h2")).toContainText("SBV adulto");
+  await page.getByRole("tab", { name: "FV / TVsp" }).click();
+  await expect(page.locator(".fx-chocavel").first()).toContainText("CHOQUE");
+  await expect(page.locator(".fx-rot.sim").first()).toBeVisible();
+  await page.getByRole("tab", { name: "Taquicardia instável" }).click();
+  await expect(page.locator(".fx-quadro")).toContainText("Cardioversão elétrica SINCRONIZADA");
+  await page.getByRole("tab", { name: "4H / 4T" }).click();
+  await expect(page.locator(".fx-grelha .fx-no")).toHaveCount(8);
+});

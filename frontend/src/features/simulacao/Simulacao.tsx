@@ -6,8 +6,9 @@ import QuizOrganizador from "./QuizOrganizador";
 import { limparSessoes, listarSessoes } from "../../sim/sessoes";
 import Chat from "../chat/Chat";
 import Treino from "./Treino";
+import Fluxogramas from "./Fluxogramas";
 
-const TABS = ["Treinar", "Algoritmos", "Desempenho", "Fontes", "Mentor", "Quiz"];
+const TABS = ["Treinar", "Algoritmos", "Fluxogramas", "Desempenho", "Fontes", "Mentor", "Quiz"];
 const useVersao = () => { const [v, setV] = useState(loadVersao()); useEffect(() => { const h = () => setV(loadVersao()); window.addEventListener("scc-versao", h); return () => window.removeEventListener("scc-versao", h); }, []); return v; };
 
 const ALG_TAG = (id: string) => (id.startsWith("sav") || id === "4h4t" ? ["SAV", "m-sav"] : id === "sbv" || id === "ped" ? ["SBV", "m-sbv"] : id === "dae" ? ["DAE", "m-sbv"] : id === "posrosc" ? ["PÓS-ROSC", "m-rand"] : ["RITMOS", "m-brady"]);
@@ -50,17 +51,18 @@ function Desempenho() {
 }
 
 export default function Simulacao() {
-  const [tab, setTab] = useState(0); const G = useVersao();
+  const [tab, setTab] = useState("Treinar"); const G = useVersao();
   return (
     <div>
-      <div className="tabs" role="tablist" style={{ padding: 0, marginBottom: 12 }}>{TABS.map((t, i) => <button key={t} role="tab" aria-selected={tab === i} className={`tab ${tab === i ? "active" : ""}`} onClick={() => setTab(i)}>{t}</button>)}</div>
+      <div className="tabs" role="tablist" style={{ padding: 0, marginBottom: 12 }}>{TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={`tab ${tab === t ? "active" : ""}`} onClick={() => setTab(t)}>{t}</button>)}</div>
       <p className="hint">Versão: {G.nome}. Exercício de formação com cenários fictícios; não substitui a formação certificada (INEM/ERC).</p>
-      {tab === 0 && <Treino onMentor={(t) => { setTab(4); setTimeout(() => window.dispatchEvent(new CustomEvent("scc-insert", { detail: t })), 400); }} />}
-      {tab === 1 && <Algoritmos />}
-      {tab === 2 && <div className="sim-stage"><Desempenho /></div>}
-      {tab === 3 && <div className="sim-stage"><FontesSim /></div>}
-      {tab === 5 && <div className="sim-stage"><QuizOrganizador /></div>}
-      {tab === 4 && <Chat key="sim-chat" profileId="simulacao" />}
+      {tab === "Treinar" && <Treino onMentor={(t) => { setTab("Mentor"); setTimeout(() => window.dispatchEvent(new CustomEvent("scc-insert", { detail: t })), 400); }} />}
+      {tab === "Algoritmos" && <Algoritmos />}
+      {tab === "Fluxogramas" && <div className="sim-stage"><Fluxogramas /></div>}
+      {tab === "Desempenho" && <div className="sim-stage"><Desempenho /></div>}
+      {tab === "Fontes" && <div className="sim-stage"><FontesSim /></div>}
+      {tab === "Quiz" && <div className="sim-stage"><QuizOrganizador /></div>}
+      {tab === "Mentor" && <Chat key="sim-chat" profileId="simulacao" />}
     </div>
   );
 }
