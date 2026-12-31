@@ -4,6 +4,7 @@ export interface Marca { t: number; texto: string }
 export interface ItemMedia {
   id: string; tipo: Tipo; origem: Origem; titulo: string; ref: string; // ref: id do vídeo/modelo, URL, ou chave do ficheiro local
   etiquetas: string[]; notas: string; marcas: Marca[]; visto: boolean; licenca?: string; autor?: string; url?: string; adicionado: number;
+  tamanho?: number; formato?: string; hash?: string; mini?: string; // só modelos do banco local (mini: chave da miniatura em IndexedDB)
 }
 
 /** Extrai o id de um vídeo do YouTube (watch, youtu.be, embed, shorts). */

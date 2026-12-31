@@ -198,7 +198,8 @@ input[type="file"] { color: var(--text); }
 .sim-card b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .form textarea, .card textarea { background: rgba(2,11,31,.7); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; color: var(--text); font: inherit; }
 
-.mi { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bib-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bib-filtro { background: rgba(2,11,31,.85); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; color: var(--text); }
 .mi-ren { padding: 4px 10px; font-size: .75rem; align-self: flex-start; background: rgba(76,201,240,.85); }
 .mi-edit input { width: 100%; background: rgba(2,11,31,.85); border: 1px solid var(--cyan); border-radius: 8px; padding: 6px 10px; color: var(--text); }
 
@@ -616,3 +617,20 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .fx-chave ul { margin: 0; padding-left: 18px; } .fx-chave li { margin: 3px 0; font-size: .9rem; }
 @media (max-width: 700px) { .fx-ramos { flex-direction: column; } .fx-ramo { min-width: 0; padding-top: 4px; } .fx-ramo::before, .fx-ramo.e::after, .fx-ramo.d::after { display: none; } .fx-ramo + .fx-ramo { border-top: 1px dashed rgba(150,215,255,.4); margin-top: 10px; padding-top: 12px; } }
 .fx-rot.ne { background: #1d4a78; color: #dff0ff; }
+
+/* ===== Banco local de modelos 3D ===== */
+.mb-banco.arrasta { outline: 2px dashed var(--cyan); outline-offset: -6px; }
+.mb-topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.mb-topo h3, .mb-topo .hint { margin: 0; }
+.mb-botoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mb-prog .spinner { width: 20px; height: 20px; flex: none; }
+.mb-prog { display: flex; gap: 10px; align-items: center; overflow-wrap: anywhere; }
+.mb-erros { margin: 6px 0; padding-left: 20px; color: #fecaca; }
+.mb-mini { display: grid; place-items: center; width: 100%; aspect-ratio: 5 / 3; border-radius: 10px; background: rgba(2,10,30,.5); overflow: hidden; font-size: 2rem; margin-bottom: 6px; }
+.mb-mini img { width: 100%; height: 100%; object-fit: contain; }
+.mb-visor { display: flex; flex-direction: column; gap: 10px; }
+.mb-visor model-viewer { width: 100%; height: clamp(300px, calc(100vh - 340px), 640px); background: rgba(2,10,30,.5); border-radius: 12px; }
+.mb-visor:fullscreen { background: #03070f; padding: 12px; }
+.mb-visor:fullscreen model-viewer { height: auto; flex: 1; }
+.sim-stage .form, .sim-stage .form label:not(.btn) { grid-template-columns: minmax(0, 1fr); }
+.sim-stage .form label > span > input { min-width: 0; }

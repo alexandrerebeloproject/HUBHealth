@@ -13,7 +13,7 @@ export function adicionar(i: Omit<ItemMedia, "id" | "adicionado" | "marcas" | "v
   gravar([it, ...l]); return it;
 }
 export function atualizar(id: string, p: Partial<ItemMedia>) { gravar(listar().map((x) => (x.id === id ? { ...x, ...p } : x))); }
-export async function remover(id: string) { const it = listar().find((x) => x.id === id); gravar(listar().filter((x) => x.id !== id)); if (it && (it.origem === "ficheiro" || it.origem === "glb")) await apagarBlob(it.ref).catch(() => {}); }
+export async function remover(id: string) { const it = listar().find((x) => x.id === id); gravar(listar().filter((x) => x.id !== id)); if (it && (it.origem === "ficheiro" || it.origem === "glb")) { await apagarBlob(it.ref).catch(() => {}); if (it.mini) await apagarBlob(it.mini).catch(() => {}); } }
 export const normEtiquetas = (s: string) => [...new Set(s.split(/[,;]/).map((x) => x.trim().toLowerCase()).filter(Boolean))].slice(0, 12);
 export function filtrar(l: ItemMedia[], tipo: ItemMedia["tipo"], q: string, tag: string): ItemMedia[] {
   const t = q.trim().toLowerCase();
@@ -27,7 +27,7 @@ function abrir(): Promise<IDBDatabase> {
 }
 export async function guardarBlob(f: Blob): Promise<string> {
   const db = await abrir(); const k = novoId();
-  await new Promise<void>((res, rej) => { const t = db.transaction(ST, "readwrite"); t.objectStore(ST).put(f, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
+  await new Promise<void>((res, rej) => { const t = db.transaction(ST, "readwrite"); t.objectStore(ST).put(f, k); t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error?.name === "QuotaExceededError" ? new Error("não há espaço livre neste browser") : t.error); });
   return k;
 }
 export async function lerBlob(k: string): Promise<Blob | null> {

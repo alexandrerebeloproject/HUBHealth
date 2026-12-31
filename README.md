@@ -21,6 +21,9 @@ Obtenha-a em [Google AI Studio](https://aistudio.google.com/apikey), cole em *De
 3. `ollama pull <modelo>` (para imagens, um modelo com visão). Teste em *Definições*.
 O modo **Automático** usa Gemini e passa para o Ollama em caso de falha/limite.
 
+### Banco local de modelos 3D
+*Biblioteca → Modelos 3D*: arraste ou escolha ficheiros `.glb`, `.gltf`, `.obj`, `.ply`, `.stl`, uma pasta inteira ou o `.zip` tal como o descarregou (Sketchfab, NIH 3D…). Tudo é convertido para `.glb` e guardado **só neste browser** (IndexedDB), com miniatura e, se vier no `.zip`, a licença. *Cópia de segurança* cria um `.zip` que se repõe pelo mesmo botão de importar. A app não inclui modelos de terceiros; confirme a licença de cada um.
+
 ### Pasta de artigos
 *Definições → Escolher pasta* (ex.: `D:\Alex\Biblioteca Clínica`). Acesso **só de leitura** via File System Access API (Chrome/Edge); o browser pode pedir para renovar a permissão a cada sessão. Indexe e ative/desative fontes na aba *Fontes*. Guidelines com direitos de autor só são usadas a partir da sua própria pasta.
 
