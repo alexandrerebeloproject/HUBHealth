@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { nomeVisivel, tituloDeUrl, youtubeId, vimeoId, sketchfabUid, classificarLink, urlEmbed, parseTempo, fmtTempo } from "../itens";
 import { adicionar, listar, atualizar, filtrar, normEtiquetas } from "../store";
-import { TEMAS, linkSketchfab } from "../sugestoes";
+import { TEMAS, linkNih3d, linkSketchfab } from "../sugestoes";
 
 describe("links", () => {
   it("YouTube", () => {
@@ -57,5 +57,6 @@ describe("sugestões", () => {
     for (const g of ["Anatomia", "Fisiologia", "Intervenções"]) expect(TEMAS.filter((t) => t.grupo === g).length).toBeGreaterThanOrEqual(5);
     expect(new Set(TEMAS.map((t) => t.id)).size).toBe(TEMAS.length);
     expect(linkSketchfab("heart valves")).toBe("https://sketchfab.com/search?q=heart%20valves&type=models");
+    expect(linkNih3d("heart valve")).toBe("https://3d.nih.gov/discover?q=heart%20valve&sort=relevant"); // /search dá 404
   });
 });

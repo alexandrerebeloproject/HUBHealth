@@ -634,3 +634,4 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .mb-visor:fullscreen model-viewer { height: auto; flex: 1; }
 .sim-stage .form, .sim-stage .form label:not(.btn) { grid-template-columns: minmax(0, 1fr); }
 .sim-stage .form label > span > input { min-width: 0; }
+.sim-stage .hint a, .content.stage .hint a { color: var(--cyan); }
