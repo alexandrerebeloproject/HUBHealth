@@ -11,6 +11,12 @@ export function conversaParaMd(c: Conversation, perfil = ""): string {
       for (const s of m.sources) l.push(`- [F${s.n}] ${s.title}${s.year ? ` (${s.year})` : ""}${s.page ? `, p. ${s.page}` : ""}${s.doi ? ` — doi:${s.doi}` : s.url ? ` — ${s.url}` : ""}`);
       l.push("");
     }
+    if (m.imagens?.local?.length || m.imagens?.web?.length) {
+      l.push("**Imagens de exemplo:**", "");
+      for (const i of m.imagens.local ?? []) l.push(`- ${i.legenda || i.titulo} (${i.path}${i.page ? `, p. ${i.page}` : ""})`);
+      for (const i of m.imagens.web ?? []) l.push(`- [${i.titulo.replace(/[[\]]/g, "")}](${i.pagina}), ${i.autor}, ${i.licenca}`);
+      l.push("");
+    }
   }
   return l.join("\n");
 }

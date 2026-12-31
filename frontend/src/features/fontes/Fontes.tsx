@@ -36,7 +36,7 @@ function Biblioteca() {
   const bad = docs.filter((d) => d.status !== "ok");
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
       <div className="card">
         <h2 style={{ marginTop: 0 }}>Pasta local de artigos</h2>
         {!fsSupported() && <span className="badge err">Use o Chrome ou o Edge.</span>}
@@ -66,7 +66,7 @@ function Biblioteca() {
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Pesquisar na biblioteca</h3>
         <form onSubmit={async (e) => { e.preventDefault(); const s = loadSettings(); setModo(""); setHits(await searchLibrary(translate ? bilingualQuery(q, await generateQueries(q, s)) : q, 8, s.semantic_search ? { url: s.ollama_url, model: s.ollama_embed_model, pergunta: q } : undefined, (m, av) => setModo(av ?? (m === "híbrida" ? "Pesquisa híbrida: palavras + significado." : "")))); }} style={{ display: "flex", gap: 8 }}>
-          <input style={{ flex: 1 }} className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ex.: anticoagulação na fibrilhação auricular" />
+          <input style={{ flex: 1, minWidth: 0 }} className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ex.: anticoagulação na fibrilhação auricular" />
           <button className="btn">Pesquisar</button>
         </form>
         <label className="hint"><input type="checkbox" checked={translate} onChange={(e) => setTranslate(e.target.checked)} /> Pesquisar também em inglês/português (a IA traduz a pergunta)</label>

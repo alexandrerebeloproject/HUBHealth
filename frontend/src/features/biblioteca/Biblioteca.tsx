@@ -10,8 +10,9 @@ import Visualizador from "./Visualizador";
 import { Icone } from "../../lib/Icone";
 import BancoModelos, { Miniatura } from "./BancoModelos";
 
+const ImagensTab = lazy(() => import("./Imagens"));
 const Coracao3D = lazy(() => import("../coracao/Coracao3D"));
-const TABS = ["Coração 3D", "Vídeos", "Modelos 3D", "Sugestões"];
+const TABS = ["Coração 3D", "Vídeos", "Modelos 3D", "Sugestões", "Imagens"];
 const MAXMB = 400;
 
 function useItens() {
@@ -134,6 +135,7 @@ export default function Biblioteca() {
       {tab === 1 && <Colecao tipo="video" onAbrir={setAberto} />}
       {tab === 2 && <Colecao tipo="modelo" onAbrir={setAberto} />}
       {tab === 3 && <Sugestoes />}
+      {tab === 4 && <Suspense fallback={<p className="hint">A abrir…</p>}><ImagensTab /></Suspense>}
     </div>
   );
 }

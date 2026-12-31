@@ -50,6 +50,13 @@ export async function searchLibrary(query: string, k = 6, sem?: Semantica, onMod
   return out;
 }
 
+/** Todos os excertos ativos que contêm o padrão dado (ex.: legendas de figuras), com o respetivo documento. */
+export async function excertosCom(re: RegExp): Promise<{ text: string; page: number | null; doc: DocRec }[]> {
+  const c = await ensure(); const out: { text: string; page: number | null; doc: DocRec }[] = [];
+  for (const x of c.chunks.values()) if (re.test(x.text)) { const doc = c.docs.get(x.docId); if (doc) out.push({ text: x.text, page: x.page, doc }); }
+  return out;
+}
+
 export async function libraryStats() {
   const docs = await allDocs();
   return { docs, ok: docs.filter((d) => d.status === "ok").length, chunks: docs.reduce((a, d) => a + d.chunks, 0) };

@@ -55,12 +55,21 @@ O modo **Automático** usa Gemini e passa para o Ollama em caso de falha/limite.
 - **Modelo**: Human Reference Atlas (HuBMAP), *Heart, Male* e *Blood Vasculature, Male*, licença CC BY 4.0, simplificado e adaptado. Atribuição completa em `frontend/public/modelos/LICENCA.txt` e no botão *Créditos*.
 - **Código**: `src/coracao/` (`estruturas.ts` e `procedimentos.ts` têm o conteúdo editável; `ciclo.ts` a fisiologia; `cena.ts` o motor three.js).
 
+## Imagens de exemplo
+No chat, peça por exemplo «mostre um exemplo de taquicardia ventricular como imagem», ou use o botão **Imagens** por baixo de qualquer resposta. Em *Biblioteca → Imagens* pode procurar sem conversa.
+- **Da sua pasta** (nada sai do computador): figuras dos PDFs indexados, encontradas pela legenda («Figura 2. …») e recortadas da página, e ficheiros de imagem (`png`, `jpg`, `webp`, `svg`…), encontrados pelo nome ou pela subpasta. Para juntar os seus exemplos, guarde na pasta de artigos imagens **desidentificadas** com um nome que diga o que mostram, como `ECG/taquicardia ventricular.png`. As imagens soltas não precisam de reindexação.
+- **Da Web**: Wikimedia Commons, só imagens com licença indicada, com autor, licença e ligação para a fonte. A IA escolhe os termos; só esses termos são enviados. A caixa *Imagens da Web (Wikimedia)* desliga esta pesquisa.
+- As imagens são escolhidas por palavras-chave e **não são verificadas pela app**: leia sempre a legenda e a fonte. A conversa guarda ligações e caminhos, não cópias das imagens.
+- A legenda tem de conter a ideia completa do pedido (ou um sinónimo): pedir «taquicardia supraventricular» não traz figuras de taquicardia ventricular.
+- Páginas sem legenda «Figura N» (ex.: diapositivos) só aparecem como reserva, inteiras, quando há poucas figuras com legenda. PDFs digitalizados (sem texto) não são encontrados.
+- Código: `src/imagens/` (`termos.ts`, `local.ts`, `web.ts`) e `src/features/imagens/Galeria.tsx`.
+
 ## Biblioteca 3D & Vídeos
 Área para guardar modelos 3D e vídeos educativos (anatomia, fisiologia, intervenções cardíacas). Aceita links do YouTube/Vimeo, modelos do Sketchfab, ficheiros `.glb`/`.gltf` e vídeos do seu computador (ficam só neste browser). Permite etiquetas, notas, atribuição/licença e marcadores de tempo. A aba *Sugestões* abre pesquisas em catálogos abertos (Sketchfab, NIH 3D, YouTube); não descarregam nada: confirme sempre a licença antes de usar. Os vídeos incorporados usam `youtube-nocookie.com`.
 
 ## Privacidade e segurança
 - Sem backend, **sem telemetria/analytics**. Dados (casos, notas, sessões, índice) ficam no browser (localStorage/IndexedDB).
-- Chamadas de rede apenas para: Gemini (com a sua chave), fontes bibliográficas escolhidas e Ollama local. Uma *Content-Security-Policy* restringe os destinos permitidos.
+- Chamadas de rede apenas para: Gemini (com a sua chave), fontes bibliográficas escolhidas, Wikimedia Commons (só os termos da pesquisa de imagens, nunca o texto da conversa; pode desligar no chat) e Ollama local. Uma *Content-Security-Policy* restringe os destinos permitidos.
 - Anexos enviados ao Gemini requerem confirmação de que não contêm dados identificáveis.
 - Texto de PDFs/HTML externo é sempre apresentado como texto (sem `innerHTML`); ligações externas com `rel="noreferrer"`.
 - Não há scraping do Google Scholar (apenas ligações de pesquisa).

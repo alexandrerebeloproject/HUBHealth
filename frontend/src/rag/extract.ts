@@ -6,6 +6,10 @@ import { Page } from "./chunk";
 let workerSet = false;
 function initPdf() { if (!workerSet) { pdfjs.GlobalWorkerOptions.workerSrc = workerUrl; workerSet = true; } }
 
+/** Abre um PDF para mostrar páginas ou figuras (quem chama deve fazer `loadingTask.destroy()`). */
+export async function abrirPdf(file: File) { initPdf(); return pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; }
+export const OPS = pdfjs.OPS;
+
 export function docxToText(xml: string): string {
   return xml.replace(/<\/w:p>/g, "\n").replace(/<w:tab\/>/g, " ").replace(/<[^>]+>/g, "")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");

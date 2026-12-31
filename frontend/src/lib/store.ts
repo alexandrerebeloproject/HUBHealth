@@ -10,6 +10,7 @@ export interface Settings {
   semantic_search: boolean;
   use_library: boolean;
   use_external: boolean;
+  imagens_web: boolean;
   sources: Record<string, boolean>;
   ncbi_key: string;
   s2_key: string;
@@ -27,6 +28,7 @@ export const DEFAULTS: Settings = {
   semantic_search: false,
   use_library: true,
   use_external: false,
+  imagens_web: true,
   sources: { pubmed: true, pmc: false, clinicaltrials: false, semanticscholar: true, openalex: true, youtube: false },
   ncbi_key: "",
   s2_key: "",
@@ -104,7 +106,7 @@ export async function countFiles(): Promise<number> {
 
 // ---- Conversas (IndexedDB) ----
 export interface Conversation { id: string; profile: string; title: string; updated: number; pinned?: boolean; messages: Mensagem[] }
-export interface Mensagem { role: "user" | "assistant"; content: string; sources?: SourceRef[]; caso?: any; log?: any[]; attachments?: any[]; anexos?: string[]; provider?: string; modelo?: string; t?: number; segunda?: { provider: string; modelo: string; texto: string; t: number }; excertos?: { n: number; texto: string }[] }
+export interface Mensagem { role: "user" | "assistant"; content: string; sources?: SourceRef[]; caso?: any; log?: any[]; attachments?: any[]; anexos?: string[]; provider?: string; modelo?: string; t?: number; segunda?: { provider: string; modelo: string; texto: string; t: number }; excertos?: { n: number; texto: string }[]; imagens?: import("../features/imagens/Galeria").ImagensMsg }
 export interface SourceRef { n: number; title: string; year: number | null; page: number | null; path: string; doi: string | null; type: string; url?: string; origin?: "local" | "externa"; protocolo?: boolean }
 
 async function convDb(): Promise<IDBDatabase> {
