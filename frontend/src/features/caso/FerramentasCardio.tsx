@@ -8,6 +8,8 @@ import CompararEcg from "./CompararEcg";
 import { CalcForm } from "./Calculadora";
 import { promptFicheiro, TIPOS_DIALISE, TIPOS_FICHEIRO, TipoFicheiro } from "./ficheiroCardio";
 import { Icone } from "../../lib/Icone";
+import { pedirAbrir } from "../../lib/pedido";
+import { irPara } from "../../layout/rota";
 
 const emit = (name: string, detail: unknown) => window.dispatchEvent(new CustomEvent(name, { detail }));
 
@@ -27,6 +29,17 @@ function AnalisarFicheiro({ tipos, titulo }: { tipos: readonly TipoFicheiro[]; t
   );
 }
 
+/** Atalhos para o Coração 3D, por subaba (procedimentos e fisiologia mais ligados a cada área). */
+const EM_3D: [string, string][][] = [
+  [["Condução elétrica", "fisio:eletrica"], ["Ablação de FA", "proc:abl_fa"], ["Ablação de flutter", "proc:abl_flutter"], ["Pacemaker e CDI", "proc:pacemaker"]],
+  [["Estudo eletrofisiológico", "proc:eef"], ["Ablação de TRNAV", "proc:abl_trnav"], ["Ablação de flutter", "proc:abl_flutter"], ["Ablação de FA", "proc:abl_fa"]],
+  [["Coronariografia", "proc:coronariografia"], ["ICP com stent", "proc:icp"], ["Swan-Ganz", "proc:cat_direito"], ["TAVI", "proc:tavi"], ["Trombectomia coronária", "proc:trombo_cor"]],
+  [["Ciclo cardíaco", "fisio:ciclo"], ["Balão intra-aórtico", "proc:bia"], ["Swan-Ganz", "proc:cat_direito"], ["Trombectomia pulmonar", "proc:trombo_pulm"]],
+];
+function Ver3D({ sub }: { sub: number }) {
+  return <div className="ver3d"><strong><Icone n="coracao" /> Ver no Coração 3D</strong>{(EM_3D[sub] ?? []).map(([n, id]) => <button key={id} type="button" className="badge" onClick={() => { irPara({ section: "biblioteca", sub: 0 }); setTimeout(() => pedirAbrir("coracao", id), 0); }}>{n}</button>)}</div>;
+}
+
 /** Painel de ferramentas por subaba de Cardiologia: análise de ficheiros + calculadoras. "Enviar para o chat" insere o resultado na caixa de texto. */
 export default function FerramentasCardio({ sub, dialise = false }: { sub: number; dialise?: boolean }) {
   const ids = dialise ? DIALISE_TOOLS : CARDIO_TOOLS[sub] ?? []; const [id, setId] = useState(ids[0]);
@@ -34,6 +47,7 @@ export default function FerramentasCardio({ sub, dialise = false }: { sub: numbe
   return (
     <div className="card" style={{ marginBottom: 12 }} aria-label="Calculadoras e ferramentas">
       <h3 style={{ marginTop: 0 }}>Calculadoras e ferramentas</h3>
+      {!dialise && <Ver3D sub={sub} />}
       <AnalisarFicheiro tipos={dialise ? TIPOS_DIALISE : TIPOS_FICHEIRO} titulo={dialise ? "Analisar ficheiro (folha de diálise, análises, relatório)" : "Analisar ficheiro (ECG ou relatório cardíaco)"} />
       {!dialise && (sub === 0 || sub === 3) && <EcgEditavel />}
       {!dialise && <CompararEcg />}

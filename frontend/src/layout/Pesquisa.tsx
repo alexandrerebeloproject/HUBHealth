@@ -29,6 +29,11 @@ function seccoes(): Entrada[] {
 async function construir(): Promise<Entrada[]> {
   const l = seccoes();
   for (const c of [...CALCS, ...CARDIO_CALCS, ...DIALISE_CALCS, ...GASO_CALCS, ...ESTAT_CALCS]) l.push({ tipo: "Calculadora", titulo: c.nome, texto: c.descricao, detalhe: c.descricao, rota: { section: "geral", sub: 2 }, pedido: ["calc", c.id] });
+  const [{ ESTRUTURAS }, { PROCEDIMENTOS }, { TEMAS_FISIO }] = await Promise.all([import("../coracao/estruturas"), import("../coracao/procedimentos"), import("../coracao/ciclo")]);
+  const c3d = { section: "biblioteca" as const, sub: 0 };
+  for (const p of PROCEDIMENTOS) l.push({ tipo: "Coração 3D", titulo: p.nome, texto: `${p.nome} ${p.resumo} ${p.grupo} cateterismo procedimento`, detalhe: p.resumo, rota: c3d, pedido: ["coracao", `proc:${p.id}`] });
+  for (const t of TEMAS_FISIO) l.push({ tipo: "Coração 3D", titulo: t.nome, texto: `${t.nome} fisiologia ${t.texto.join(" ")}`, detalhe: "Fisiologia", rota: c3d, pedido: ["coracao", `fisio:${t.id}`] });
+  for (const e of ESTRUTURAS) l.push({ tipo: "Coração 3D", titulo: e.nome, texto: `${e.nome} anatomia ${e.desc}`, detalhe: e.funcao, rota: c3d, pedido: ["coracao", `est:${e.id}`] });
   const convs = await listAllConversations().catch(() => []);
   const casos = new Set(casosDe(convs).map((c) => c.id));
   for (const c of convs) {

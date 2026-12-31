@@ -1,5 +1,5 @@
 /** Temas sugeridos (anatomia, fisiologia, intervenções cardíacas). São pesquisas em catálogos abertos:
- *  a app não inclui nem descarrega modelos/vídeos de terceiros; o utilizador confirma a licença e guarda o link. */
+ *  estas sugestões não descarregam nada: o utilizador confirma a licença e guarda o link. (O único modelo incluído na app é o do Coração 3D, CC BY 4.0; ver public/modelos/LICENCA.txt.) */
 export interface Tema { id: string; grupo: "Anatomia" | "Fisiologia" | "Intervenções"; titulo: string; q3d: string; qvideo: string; nota?: string;
   qnih?: string; // o NIH 3D exige todas as palavras e tem poucos modelos: só os temas em que a pesquisa devolve resultados pertinentes
 }

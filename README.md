@@ -22,7 +22,7 @@ Obtenha-a em [Google AI Studio](https://aistudio.google.com/apikey), cole em *De
 O modo **Automático** usa Gemini e passa para o Ollama em caso de falha/limite.
 
 ### Banco local de modelos 3D
-*Biblioteca → Modelos 3D*: arraste ou escolha ficheiros `.glb`, `.gltf`, `.obj`, `.ply`, `.stl`, uma pasta inteira ou o `.zip` tal como o descarregou (Sketchfab, NIH 3D…). Tudo é convertido para `.glb` e guardado **só neste browser** (IndexedDB), com miniatura e, se vier no `.zip`, a licença. *Cópia de segurança* cria um `.zip` que se repõe pelo mesmo botão de importar. A app não inclui modelos de terceiros; confirme a licença de cada um.
+*Biblioteca → Modelos 3D*: arraste ou escolha ficheiros `.glb`, `.gltf`, `.obj`, `.ply`, `.stl`, uma pasta inteira ou o `.zip` tal como o descarregou (Sketchfab, NIH 3D…). Tudo é convertido para `.glb` e guardado **só neste browser** (IndexedDB), com miniatura e, se vier no `.zip`, a licença. *Cópia de segurança* cria um `.zip` que se repõe pelo mesmo botão de importar. Confirme a licença de cada modelo que importar.
 
 ### Pasta de artigos
 *Definições → Escolher pasta* (ex.: `D:\Alex\Biblioteca Clínica`). Acesso **só de leitura** via File System Access API (Chrome/Edge); o browser pode pedir para renovar a permissão a cada sessão. Indexe e ative/desative fontes na aba *Fontes*. Guidelines com direitos de autor só são usadas a partir da sua própria pasta.
@@ -46,8 +46,17 @@ O modo **Automático** usa Gemini e passa para o Ollama em caso de falha/limite.
 - **Página inicial**: painel «Hoje» (flashcards a rever, artigos novos, tarefas do turno, continuar conversas).
 - **Definições › Registo de auditoria**: cada pedido à IA (data, fornecedor, modelo, finalidade, n.º de caracteres; nunca o conteúdo), exportável em CSV.
 
+## Coração 3D
+*Biblioteca → Coração 3D* (também na pesquisa Ctrl+K e nos atalhos «Ver no Coração 3D» de Cardiologia). Funciona sem internet depois da primeira visita e não envia dados.
+- **Anatomia**: mais de 50 estruturas com legendas, ficha (descrição, função, relevância clínica), camadas, transparência, isolar, ocultar e afastar peças. *Expandir* separa o coração todo ou só as áreas escolhidas. Cortes: quatro câmaras, eixo longo, eixo curto e frontal, com profundidade regulável.
+- **Fisiologia**: coração a bater com válvulas, ECG, pressões e volume sincronizados; circulação do sangue; condução elétrica; perfusão coronária. Frequência (40 a 180/min), velocidade e fases ajustáveis.
+- **Procedimentos** passo a passo: coronariografia, ICP com stent, cateterismo direito, trombectomia coronária e pulmonar, estudo eletrofisiológico, ablações (FA, flutter, TRNAV), TAVI, pacemaker/CDI/TRC, encerramento do apêndice auricular e balão intra-aórtico. Cada um traz acesso, indicações, complicações, vigilância e a guideline de referência.
+- **É material de ensino**: condução, cordas tendinosas, cateteres, dispositivos e curvas são esquemáticos e o texto é um resumo. Não substitui protocolos nem formação prática.
+- **Modelo**: Human Reference Atlas (HuBMAP), *Heart, Male* e *Blood Vasculature, Male*, licença CC BY 4.0, simplificado e adaptado. Atribuição completa em `frontend/public/modelos/LICENCA.txt` e no botão *Créditos*.
+- **Código**: `src/coracao/` (`estruturas.ts` e `procedimentos.ts` têm o conteúdo editável; `ciclo.ts` a fisiologia; `cena.ts` o motor three.js).
+
 ## Biblioteca 3D & Vídeos
-Área para guardar modelos 3D e vídeos educativos (anatomia, fisiologia, intervenções cardíacas). Aceita links do YouTube/Vimeo, modelos do Sketchfab, ficheiros `.glb`/`.gltf` e vídeos do seu computador (ficam só neste browser). Permite etiquetas, notas, atribuição/licença e marcadores de tempo. A aba *Sugestões* abre pesquisas em catálogos abertos (Sketchfab, NIH 3D, YouTube); a app não inclui nem copia conteúdo de terceiros — confirme sempre a licença. Os vídeos incorporados usam `youtube-nocookie.com`.
+Área para guardar modelos 3D e vídeos educativos (anatomia, fisiologia, intervenções cardíacas). Aceita links do YouTube/Vimeo, modelos do Sketchfab, ficheiros `.glb`/`.gltf` e vídeos do seu computador (ficam só neste browser). Permite etiquetas, notas, atribuição/licença e marcadores de tempo. A aba *Sugestões* abre pesquisas em catálogos abertos (Sketchfab, NIH 3D, YouTube); não descarregam nada: confirme sempre a licença antes de usar. Os vídeos incorporados usam `youtube-nocookie.com`.
 
 ## Privacidade e segurança
 - Sem backend, **sem telemetria/analytics**. Dados (casos, notas, sessões, índice) ficam no browser (localStorage/IndexedDB).
