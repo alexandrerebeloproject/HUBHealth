@@ -8,6 +8,7 @@ import { searchAll } from "../../sources";
 import type { SourceItem } from "../../sources/types";
 import Visualizador from "./Visualizador";
 import { Icone } from "../../lib/Icone";
+import BancoModelos, { Miniatura } from "./BancoModelos";
 
 const TABS = ["Vídeos", "Modelos 3D", "Sugestões"];
 const MAXMB = 400;
@@ -34,11 +35,9 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
   };
   const addFicheiro = async (fl: FileList | null) => {
     const f = fl?.[0]; if (!f) return;
-    const nome = f.name.toLowerCase();
-    const ok = tipo === "video" ? f.type.startsWith("video/") : /\.(glb|gltf)$/.test(nome);
-    if (!ok) { setMsg(tipo === "video" ? "Escolha um ficheiro de vídeo (mp4, webm)." : "Escolha um modelo .glb ou .gltf (um só ficheiro)."); return; }
+    if (!f.type.startsWith("video/")) { setMsg("Escolha um ficheiro de vídeo (mp4, webm)."); return; }
     if (f.size > MAXMB * 1024 * 1024) { setMsg(`Ficheiro demasiado grande (máx. ${MAXMB} MB).`); return; }
-    try { const k = await guardarBlob(f); const it = adicionar({ tipo, origem: tipo === "video" ? "ficheiro" : "glb", ref: k, titulo: f.name.replace(/\.[^.]+$/, "") }); setMsg("Guardado neste browser."); onAbrir(it.id); }
+    try { const k = await guardarBlob(f); const it = adicionar({ tipo, origem: "ficheiro", ref: k, titulo: f.name.replace(/\.[^.]+$/, "") }); setMsg("Guardado neste browser."); onAbrir(it.id); }
     catch (e: any) { setMsg(`Não foi possível guardar: ${e.message ?? e}`); }
   };
   const pesquisar = async () => {
@@ -51,13 +50,14 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
   };
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
+      {tipo === "modelo" && <BancoModelos visiveis={lista} onAbrir={onAbrir} />}
       <div className="card">
         <div className="form" style={{ maxWidth: "none" }}>
-          <label>{tipo === "video" ? "Colar link de vídeo (YouTube, Vimeo)" : "Colar link de modelo (Sketchfab ou ficheiro .glb público)"}
+          <label>{tipo === "video" ? "Colar link de vídeo (YouTube, Vimeo)" : "Colar link de um modelo do Sketchfab (precisa de internet para abrir)"}
             <span style={{ display: "flex", gap: 8 }}><input style={{ flex: 1 }} value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addLink()} placeholder="https://…" /><button className="btn" onClick={addLink}>Adicionar</button></span></label>
-          <label>{tipo === "video" ? "…ou escolher um vídeo do computador (fica só neste browser)" : "…ou escolher um modelo .glb do computador (fica só neste browser)"}
-            <input type="file" accept={tipo === "video" ? "video/*" : ".glb,.gltf,model/gltf-binary"} onChange={(e) => { addFicheiro(e.target.files); e.target.value = ""; }} /></label>
+          {tipo === "video" && <label>…ou escolher um vídeo do computador (fica só neste browser)
+            <input type="file" accept="video/*" onChange={(e) => { addFicheiro(e.target.files); e.target.value = ""; }} /></label>}
           {tipo === "video" && <label>Pesquisar vídeos no YouTube e guardar
             <span style={{ display: "flex", gap: 8 }}><input style={{ flex: 1 }} value={pesq} onChange={(e) => setPesq(e.target.value)} onKeyDown={(e) => e.key === "Enter" && pesquisar()} placeholder="ex.: ablação fibrilhação auricular" /><button className="btn" onClick={pesquisar} disabled={busy || !pesq.trim()}>{busy ? "A pesquisar…" : "Pesquisar"}</button></span></label>}
         </div>
@@ -68,15 +68,16 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
       </div>
       <div className="card">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <input aria-label="Filtrar" placeholder="Filtrar por texto…" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 200 }} />
+          <input className="bib-filtro" aria-label="Filtrar" placeholder="Filtrar por texto…" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 200 }} />
           <select aria-label="Etiqueta" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">todas as etiquetas</option>{todas.map((t) => <option key={t}>{t}</option>)}</select>
           <span className="hint">{lista.length} item(ns)</span>
         </div>
         {lista.length === 0 && <p className="hint">Ainda não há {tipo === "video" ? "vídeos" : "modelos"} guardados. Veja a aba «Sugestões» para começar por anatomia, fisiologia ou intervenções cardíacas.</p>}
         <div className="sim-grid" style={{ marginTop: 12 }}>
           {lista.map((x) => (
-            <div key={x.id} className="mi">
+            <div key={x.id} className="bib-item">
               <button className="sim-card glass m-brady" style={{ minHeight: 120, width: "100%" }} onClick={() => onAbrir(x.id)}>
+                {x.origem === "glb" && <Miniatura chave={x.mini} />}
                 <span className="sim-tag">{x.origem === "youtube" ? "YOUTUBE" : x.origem === "vimeo" ? "VIMEO" : x.origem === "sketchfab" ? "SKETCHFAB" : x.origem === "glb" ? "3D LOCAL" : x.origem === "ficheiro" ? "LOCAL" : "LINK"}{x.visto ? <> · <Icone n="certo" /></> : ""}</span>
                 <b>{nomeVisivel(x.titulo)}</b>
                 <small>{x.etiquetas.join(" · ") || "sem etiquetas"}</small>
@@ -95,8 +96,8 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
 
 function Sugestoes() {
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <div className="card"><p className="hint" style={{ margin: 0 }}>Temas de anatomia, fisiologia e intervenções cardíacas. Cada botão abre uma pesquisa num catálogo aberto. Escolha um modelo/vídeo cuja licença permita o uso, copie o endereço e cole-o na aba <b>Vídeos</b> ou <b>Modelos 3D</b>. (Os endereços de pesquisa dependem dos sites e podem mudar.)</p></div>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
+      <div className="card"><p className="hint" style={{ margin: 0 }}>Temas de anatomia, fisiologia e intervenções cardíacas. Cada botão abre uma pesquisa num catálogo aberto. Escolha um modelo/vídeo cuja licença permita o uso, copie o endereço e cole-o na aba <b>Vídeos</b> ou <b>Modelos 3D</b>. Para ter um modelo no banco local, descarregue-o no site e importe o ficheiro ou o .zip em <b>Modelos 3D</b>. (Os endereços de pesquisa dependem dos sites e podem mudar.)</p></div>
       {(["Anatomia", "Fisiologia", "Intervenções"] as const).map((g) => (
         <div className="card" key={g}>
           <h3 style={{ marginTop: 0 }}>{g}</h3>
