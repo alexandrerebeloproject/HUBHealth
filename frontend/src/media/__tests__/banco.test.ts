@@ -11,6 +11,7 @@ describe("banco 3D: escolha de ficheiros", () => {
   });
   it("título e etiquetas a partir da pasta e do nome", () => {
     expect(nomeEEtiquetas({ caminho: "3D/Válvulas/valvula_aortica.stl", origem: "" })).toEqual({ titulo: "valvula aortica", etiquetas: ["válvulas"] });
+    expect(nomeEEtiquetas({ caminho: "rbg_coronary_artery_tree-nih3d.stl", origem: "" }).titulo).toBe("rbg coronary artery tree");
     expect(nomeEEtiquetas({ caminho: "scene.gltf", origem: "human-heart.zip" })).toEqual({ titulo: "human heart", etiquetas: [] });
     expect(nomeEEtiquetas({ caminho: "3D/Anatomia/coracao/scene.gltf", origem: "" })).toEqual({ titulo: "coracao", etiquetas: ["anatomia"] });
   });

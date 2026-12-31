@@ -53,7 +53,7 @@ export function lerLicenca(t: string): { titulo?: string; autor?: string; licenc
 }
 
 export function nomeEEtiquetas(e: Pick<Entrada, "caminho" | "origem">): { titulo: string; etiquetas: string[] } {
-  const limpar = (s: string) => s.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  const limpar = (s: string) => s.replace(/[-_]nih3d$/i, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
   const n = limpar(semExt(base(e.caminho))); const pais = pasta(e.caminho).split("/").filter(Boolean).map(limpar);
   const generico = /^(scene|model|modelo|untitled|source)$/i.test(n);
   const uteis = pais.filter((p) => !/^(source|textures?|models?|gltf|glb|obj|stl)$/i.test(p));

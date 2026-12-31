@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePedido } from "../../lib/pedido";
 import { ItemMedia, Tipo, classificarLink, nomeVisivel, tituloDeUrl } from "../../media/itens";
 import { adicionar, atualizar, filtrar, guardarBlob, listar } from "../../media/store";
-import { TEMAS, linkNih3d, linkSketchfab, linkYoutube } from "../../media/sugestoes";
+import { NIH_CORACOES, TEMAS, linkNih3d, linkSketchfab, linkYoutube } from "../../media/sugestoes";
 import { loadSettings } from "../../api/client";
 import { searchAll } from "../../sources";
 import type { SourceItem } from "../../sources/types";
@@ -97,7 +97,7 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
 function Sugestoes() {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
-      <div className="card"><p className="hint" style={{ margin: 0 }}>Temas de anatomia, fisiologia e intervenções cardíacas. Cada botão abre uma pesquisa num catálogo aberto. Escolha um modelo/vídeo cuja licença permita o uso, copie o endereço e cole-o na aba <b>Vídeos</b> ou <b>Modelos 3D</b>. Para ter um modelo no banco local, descarregue-o no site e importe o ficheiro ou o .zip em <b>Modelos 3D</b>. (Os endereços de pesquisa dependem dos sites e podem mudar.)</p></div>
+      <div className="card"><p className="hint" style={{ margin: 0 }}>Temas de anatomia, fisiologia e intervenções cardíacas. Cada botão abre uma pesquisa num catálogo aberto. Escolha um modelo/vídeo cuja licença permita o uso, copie o endereço e cole-o na aba <b>Vídeos</b> ou <b>Modelos 3D</b>. Para ter um modelo no banco local, descarregue-o no site e importe o ficheiro ou o .zip em <b>Modelos 3D</b>. O NIH 3D só aparece nos temas em que tem modelos; veja também a <a href={NIH_CORACOES} target="_blank" rel="noreferrer">coleção de corações do NIH <Icone n="externo" /></a>. (Os endereços de pesquisa dependem dos sites e podem mudar.)</p></div>
       {(["Anatomia", "Fisiologia", "Intervenções"] as const).map((g) => (
         <div className="card" key={g}>
           <h3 style={{ marginTop: 0 }}>{g}</h3>
@@ -106,7 +106,7 @@ function Sugestoes() {
               <li key={t.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <span style={{ flex: 1, minWidth: 240 }}>{t.titulo}</span>
                 <a className="badge" href={linkSketchfab(t.q3d)} target="_blank" rel="noreferrer">3D · Sketchfab <Icone n="externo" /></a>
-                <a className="badge" href={linkNih3d(t.q3d)} target="_blank" rel="noreferrer">3D · NIH 3D <Icone n="externo" /></a>
+                {t.qnih && <a className="badge" href={linkNih3d(t.qnih)} target="_blank" rel="noreferrer">3D · NIH 3D <Icone n="externo" /></a>}
                 <a className="badge" href={linkYoutube(t.qvideo)} target="_blank" rel="noreferrer">Vídeos · YouTube <Icone n="externo" /></a>
               </li>))}
           </ul>
