@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { usePedido } from "../../lib/pedido";
 import { ItemMedia, Tipo, classificarLink, nomeVisivel, tituloDeUrl } from "../../media/itens";
 import { adicionar, atualizar, filtrar, guardarBlob, listar } from "../../media/store";
@@ -10,7 +10,8 @@ import Visualizador from "./Visualizador";
 import { Icone } from "../../lib/Icone";
 import BancoModelos, { Miniatura } from "./BancoModelos";
 
-const TABS = ["Vídeos", "Modelos 3D", "Sugestões"];
+const Coracao3D = lazy(() => import("../coracao/Coracao3D"));
+const TABS = ["Coração 3D", "Vídeos", "Modelos 3D", "Sugestões"];
 const MAXMB = 400;
 
 function useItens() {
@@ -62,7 +63,7 @@ function Colecao({ tipo, onAbrir }: { tipo: Tipo; onAbrir: (id: string) => void 
             <span style={{ display: "flex", gap: 8 }}><input style={{ flex: 1 }} value={pesq} onChange={(e) => setPesq(e.target.value)} onKeyDown={(e) => e.key === "Enter" && pesquisar()} placeholder="ex.: ablação fibrilhação auricular" /><button className="btn" onClick={pesquisar} disabled={busy || !pesq.trim()}>{busy ? "A pesquisar…" : "Pesquisar"}</button></span></label>}
         </div>
         {msg && <p className="hint" role="status">{msg}</p>}
-        <p className="hint">Confirme sempre a licença antes de usar um conteúdo e guarde a atribuição no item. A app guarda só o link (ou o ficheiro que escolheu), não copia conteúdo de terceiros.</p>
+        <p className="hint">Confirme sempre a licença antes de usar um conteúdo e guarde a atribuição no item. A app guarda só o link ou o ficheiro que escolheu.</p>
         {res.length > 0 && <ul>{res.map((r) => { const c = classificarLink(r.url); return (
           <li key={r.url}>{r.title.slice(0, 110)} {c && <button className="btn" style={{ padding: "2px 10px" }} onClick={() => { adicionar({ tipo: "video", origem: c.origem, ref: c.ref, titulo: r.title.slice(0, 120), autor: r.venue ?? undefined, url: r.url }); setMsg("Guardado na biblioteca."); }}>Guardar</button>} <a href={r.url} target="_blank" rel="noreferrer" aria-label="Abrir"><Icone n="externo" /></a></li>); })}</ul>}
       </div>
@@ -121,15 +122,18 @@ export default function Biblioteca() {
   const setAberto = (id: string | null) => { setAberto0(id); setN((x) => x + 1); }; const itens = useItens();
   const it = itens.find((x) => x.id === aberto) ?? null;
   const topo = useRef<HTMLDivElement>(null);
-  usePedido("media", (id) => { const x = listar().find((m) => m.id === id); if (x) { setTab(x.tipo === "video" ? 0 : 1); setAberto(id); } });
+  usePedido("media", (id) => { const x = listar().find((m) => m.id === id); if (x) { setTab(x.tipo === "video" ? 1 : 2); setAberto(id); } });
+  // «coracao» é consumido pelo próprio Coração 3D; aqui só garantimos que a aba está aberta
+  useEffect(() => { const h = (e: Event) => { if ((e as CustomEvent).detail === "coracao") { setTab(0); setAberto(null); } }; window.addEventListener("scc-pedido", h); return () => window.removeEventListener("scc-pedido", h); }, []);
   useEffect(() => { if (aberto && n) topo.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [n]);
   return (
     <div className="sim-stage" ref={topo}>
       <div className="tabs" role="tablist" style={{ padding: 0, marginBottom: 12 }}>{TABS.map((t, i) => <button key={t} role="tab" aria-selected={tab === i} className={`tab ${tab === i ? "active" : ""}`} onClick={() => { setTab(i); setAberto(null); }}>{t}</button>)}</div>
-      {it && it.tipo === (tab === 0 ? "video" : "modelo") && <Visualizador it={it} onFechar={() => setAberto(null)} />}
-      {tab === 0 && <Colecao tipo="video" onAbrir={setAberto} />}
-      {tab === 1 && <Colecao tipo="modelo" onAbrir={setAberto} />}
-      {tab === 2 && <Sugestoes />}
+      {it && tab > 0 && it.tipo === (tab === 1 ? "video" : "modelo") && <Visualizador it={it} onFechar={() => setAberto(null)} />}
+      {tab === 0 && <Suspense fallback={<p className="hint">A abrir…</p>}><Coracao3D /></Suspense>}
+      {tab === 1 && <Colecao tipo="video" onAbrir={setAberto} />}
+      {tab === 2 && <Colecao tipo="modelo" onAbrir={setAberto} />}
+      {tab === 3 && <Sugestoes />}
     </div>
   );
 }

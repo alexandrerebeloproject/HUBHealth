@@ -1,0 +1,18 @@
+coracao.glb: modelo usado no "Coração 3D" da HUBHealth
+
+Origem: Human Reference Atlas (HRA) 3D Reference Object Library, HuBMAP Consortium.
+  - "Heart, Male", v1.2 (NIH 3D: 3DPX-021000)            https://3d.nih.gov/entries/3DPX-021000
+  - "Blood Vasculature, Male", v1.2 (NIH 3D: 3DPX-020997) https://3d.nih.gov/entries/3DPX-020997
+  Biblioteca: https://humanatlas.io/3d-reference-library
+  Baseado no Visible Human Project (National Library of Medicine, EUA).
+Licença: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  https://creativecommons.org/licenses/by/4.0/
+
+Alterações feitas neste projeto: junção dos dois modelos, recorte dos vasos para a região do coração,
+mudança de escala e de origem, simplificação das malhas (cerca de 143 mil triângulos), remoção de
+materiais, novos nomes e compressão Draco. A malha a que o atlas chama "diagonal branch of left anterior
+descending artery" percorre o sulco auriculoventricular esquerdo e aparece na app como "Circunflexa".
+O sistema de condução, as cordas tendinosas, os pontos de interesse, os cateteres e os dispositivos não
+vêm do atlas: são desenhos esquemáticos gerados pela aplicação.
+
+O HRA e o HuBMAP não apoiam nem validaram esta aplicação.
