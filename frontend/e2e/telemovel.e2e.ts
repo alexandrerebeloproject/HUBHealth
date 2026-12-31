@@ -11,6 +11,7 @@ test("telemóvel: menu ☰ e sem deslocamento horizontal", async ({ page }) => {
     await page.goto("./" + r);
     await expect(page.locator("main")).not.toContainText("A carregar…");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
+    expect(await page.locator("main").evaluate((m) => m.scrollWidth - m.clientWidth), r).toBeLessThanOrEqual(2); // nem dentro da área principal
   }
 });
 

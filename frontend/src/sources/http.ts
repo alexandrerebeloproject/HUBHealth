@@ -28,7 +28,7 @@ export class HttpError extends Error { constructor(public status: number, msg: s
 let frescos = 0;
 export async function semCache<T>(fn: () => Promise<T>): Promise<T> { frescos++; try { return await fn(); } finally { frescos--; } }
 
-export async function getText(url: string, opts: { host: string; minMs: number; headers?: Record<string, string>; ttl?: number; cacheKey?: string }): Promise<string> {
+export async function getText(url: string, opts: { host: string; minMs: number; headers?: Record<string, string>; ttl?: number; cacheKey?: string; validar?: (t: string) => void }): Promise<string> {
   const key = opts.cacheKey ?? url;
   const hit = frescos ? undefined : await cget(key);
   if (hit && Date.now() - hit.t < (opts.ttl ?? 86_400_000)) return hit.v;
@@ -36,6 +36,6 @@ export async function getText(url: string, opts: { host: string; minMs: number; 
   let r: Response;
   try { r = await fetch(url, { headers: opts.headers }); } catch { throw new HttpError(0, "sem ligação ou limite de pedidos (CORS)"); }
   if (!r.ok) throw new HttpError(r.status, r.status === 429 ? "limite de pedidos" : `erro ${r.status}`);
-  const t = await r.text(); await cset(key, t); return t;
+  const t = await r.text(); opts.validar?.(t); /* respostas inválidas não ficam em cache */ await cset(key, t); return t;
 }
 export const getJson = async (url: string, o: Parameters<typeof getText>[1]) => JSON.parse(await getText(url, o));

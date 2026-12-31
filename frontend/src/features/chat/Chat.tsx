@@ -27,6 +27,8 @@ import { fonteAntiga } from "../../brain/verificar";
 import { leituraSuportada, lerEmVozAlta, pararLeitura } from "../../lib/voz";
 import { base64ParaBlob, ocrImagem } from "../../lib/ocr";
 import { Icone } from "../../lib/Icone";
+import Galeria, { ImagensMsg } from "../imagens/Galeria";
+import { PROMPT_IMAGENS, pedeImagem, separarMarcador, sugerirTermos } from "../../imagens/termos";
 
 /** Sugestões para começar, por perfil (só preenchem a caixa de texto). */
 const SUGESTOES: Record<string, string[]> = {
@@ -64,6 +66,7 @@ export default function Chat({ profileId }: { profileId: string }) {
   const [error, setError] = useState<{ text: string; canFallback: boolean } | null>(null);
   const [useExt, setUseExt] = useState(loadSettings().use_external);
   const [useLib, setUseLib] = useState(loadSettings().use_library);
+  const [webImg, setWebImg] = useState(loadSettings().imagens_web); const [gal, setGal] = useState<number | null>(null);
   const [modo, setModo] = useState<"rapida" | "caso">("rapida");
   const [live, setLive] = useState<ActEvent[]>([]);
   const startRef = useRef(0);
@@ -122,9 +125,10 @@ export default function Chat({ profileId }: { profileId: string }) {
         system += ragBlock(r.blocks);
       } else log.act("info", "Sem pesquisa de fontes (opções desligadas): resposta com conhecimento geral do modelo.");
       if (usarMemoria() && q) { const rel = notasRelevantes(q, listNotas()); if (rel.length) { system += memoriaBloco(rel); log.act("info", `Memória: ${rel.length} nota(s) pessoal(is) usada(s) como contexto (não são fontes).`); } }
+      system += PROMPT_IMAGENS;
       const r = await callLLM(s, system, c.messages, {
         signal: abort.current.signal, act: log.act,
-        onToken: (t) => { text += t; setConv({ ...withReply, messages: [...c.messages, { role: "assistant", content: text, sources }] }); },
+        onToken: (t) => { text += t; setConv({ ...withReply, messages: [...c.messages, { role: "assistant", content: separarMarcador(text, true).texto, sources }] }); },
       });
       provider = r.provider; setUsed(provider);
       if (r.stop) { setNotice(REASONS[r.stop] ?? `A resposta parou antes do fim (${r.stop}).`); log.act("warn", REASONS[r.stop] ?? `A resposta parou antes do fim (${r.stop}).`); }
@@ -134,11 +138,21 @@ export default function Chat({ profileId }: { profileId: string }) {
       const { fallback } = pickProvider(s);
       setError({ text: err.message, canFallback: !!fallback && err.kind !== "key" && s.provider !== "ollama" });
     }
-    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text, sources, log: log.events, provider, modelo: modeloDe(s, provider), t: Date.now(), ...(excertos.length ? { excertos } : {}) }] : c.messages };
+    // imagens de exemplo: a IA indica os termos; se foi pedida uma imagem e ela não os indicou, usa o dicionário local
+    const sep = separarMarcador(text); const ultima = c.messages[c.messages.length - 1]; const pediu = !ultima?.attachments?.length && pedeImagem(ultima?.content ?? "");
+    const termos = sep.termos ?? (pediu ? sugerirTermos(c.messages.map((m) => m.content)) : null); if (text) text = sep.texto || "Veja os exemplos abaixo.";
+    const imagens: ImagensMsg | null = termos ? { termos, auto: pediu } : null; setGal(text && pediu && !termos ? c.messages.length : null);
+    const final: Conversation = { ...c, updated: Date.now(), messages: text ? [...c.messages, { role: "assistant", content: text, sources, ...(imagens ? { imagens } : {}), log: log.events, provider, modelo: modeloDe(s, provider), t: Date.now(), ...(excertos.length ? { excertos } : {}) }] : c.messages };
     setConv(final); setLive([]);
     if (final.messages.length) await saveConversation(final).then(refresh).catch(() => {});
     setBusy(false);
   }
+
+  const convRef = useRef(conv); convRef.current = conv;
+  const guardarImagens = (id: string, i: number, v: ImagensMsg) => {
+    const x = convRef.current; if (x.id !== id || x.messages[i]?.role !== "assistant") return;
+    const n = { ...x, messages: x.messages.map((m, j) => (j === i ? { ...m, imagens: v } : m)) }; convRef.current = n; setConv(n); saveConversation(n).catch(() => {});
+  };
 
   /** Segunda opinião: o outro modelo (Gemini ↔ Ollama) responde à mesma pergunta e compara com a 1.ª resposta. */
   async function segundaOpiniao(i: number) {
@@ -257,10 +271,12 @@ export default function Chat({ profileId }: { profileId: string }) {
                   {m.role === "assistant" && i === ultimaResp && <button className="ci-btn" onClick={regenerar} title="Pedir de novo a resposta"><Icone n="regenerar" /> Regenerar</button>}
                   {m.role === "assistant" && !m.caso && (m.excertos?.length ?? 0) > 0 && <button className="ci-btn" aria-pressed={verif === i} onClick={() => setVerif(verif === i ? null : i)} title="Comparar cada frase com o excerto da fonte citada"><Icone n="verificar" /> Verificar</button>}
                   {m.role === "assistant" && !m.caso && leituraSuportada() && <button className="ci-btn" onClick={() => lerEmVozAlta(m.content)} onDoubleClick={pararLeitura} title="Ler em voz alta (voz do sistema, sem rede). Duplo clique para parar."><Icone n="som" /> Ler</button>}
+                  {m.role === "assistant" && !(m.imagens?.auto || m.imagens?.t) && <button className="ci-btn" aria-expanded={gal === i} onClick={() => setGal(gal === i ? null : i)} title="Procurar imagens de exemplo sobre este tema na sua pasta e na Wikimedia Commons"><Icone n="olho" /> {m.imagens?.termos ? `Ver imagens: ${m.imagens.termos.pt}` : "Imagens"}</button>}
                   {m.role === "assistant" && !m.caso && !m.segunda && seg === null && <button className="ci-btn" onClick={() => segundaOpiniao(i)} title="O outro modelo (Gemini ↔ Ollama) responde à mesma pergunta e compara"><Icone n="balanca" /> 2.ª opinião</button>}
                   {m.role === "user" && (i === ultimaResp || i === ultimaResp - 1) && <button className="ci-btn" onClick={editarUltima} title="Editar e reenviar esta pergunta"><Icone n="editar" /> Editar</button>}
                 </div>
               )}
+              {m.role === "assistant" && m.content && (gal === i || m.imagens?.auto || m.imagens?.t) && <Galeria key={`${conv.id}-${i}-${m.t ?? 0}`} valor={m.imagens?.t || m.imagens?.auto ? m.imagens : { termos: m.imagens?.termos ?? sugerirTermos(conv.messages.slice(0, i + 1).map((y) => y.content)), auto: !!m.imagens?.termos }} onMudar={(v) => guardarImagens(conv.id, i, v)} onFechar={() => { setGal(null); if (m.imagens) guardarImagens(conv.id, i, { termos: m.imagens.termos }); }} />}
               {verif === i && m.excertos && <Verificacao texto={m.content} excertos={m.excertos} />}
               {(m.segunda || seg === i) && (
                 <details className="segunda" open>
@@ -312,6 +328,7 @@ export default function Chat({ profileId }: { profileId: string }) {
           {used && <span className="hint">Fornecedor: {used}</span>}
           <label className="hint"><input type="checkbox" checked={useLib} onChange={(e) => { setUseLib(e.target.checked); saveSettings({ ...loadSettings(), use_library: e.target.checked }); }} /> Usar biblioteca local</label>
           <label className="hint"><input type="checkbox" checked={useExt} onChange={(e) => { setUseExt(e.target.checked); saveSettings({ ...loadSettings(), use_external: e.target.checked }); }} /> Pesquisar fontes externas (PubMed…)</label>
+          <label className="hint" title="Quando pede uma imagem, os termos do tema (nunca o texto da conversa) são enviados à Wikimedia Commons"><input type="checkbox" checked={webImg} onChange={(e) => { setWebImg(e.target.checked); saveSettings({ ...loadSettings(), imagens_web: e.target.checked }); }} /> Imagens da Web (Wikimedia)</label>
         </div>
       </section>
     </div>
